@@ -25,3 +25,19 @@ class TemperatureConverter:
         if unit in ["k", "kelvin"]:
             return value - 273.15
         raise ValueError(f"Unsupported temperature unit: {unit}")
+
+
+_BAR_PER_UNIT = {"bar": 1.0, "psi": 0.0689475729, "kpa": 0.01, "mpa": 10.0, "atm": 1.01325}
+
+
+def pressure_to_bar(value: float, unit: str) -> float:
+    """Converts an absolute pressure to bar."""
+    try:
+        return value * _BAR_PER_UNIT[unit.lower().strip()]
+    except KeyError:
+        raise ValueError(f"Unsupported pressure unit: {unit}") from None
+
+
+def mm_per_year_to_mpy(rate: float) -> float:
+    """Converts mm/year to mils per year (1 mil = 0.0254 mm)."""
+    return rate / 0.0254

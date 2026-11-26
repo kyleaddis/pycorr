@@ -22,3 +22,6 @@ uv.lock
 
 # OS files
 .DS_Store
+
+# Reference papers (copyrighted; keep out of git)
+*.pdf

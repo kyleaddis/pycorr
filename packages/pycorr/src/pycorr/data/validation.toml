@@ -1,0 +1,339 @@
+# Published results that pycorr must reproduce.
+#
+# Rules: 'printed' comes from the source, never from pycorr. 'low'/'high' come
+# from the source's precision, with the reason in 'basis'; do not widen them to
+# make a case pass. Leave out 'low'/'high' when the source gives no uncertainty
+# (usually measurements): the comparison is then reported but not judged.
+#
+# kind:
+#   author          published by the model's authors
+#   worked-example  someone else's calculation with the same equations
+#   independent     another program's output
+#   measured        experimental corrosion rate
+#
+# 'quantity' is rate_mm_per_year or the name of any result component.
+
+[[case]]
+id = "dwlm1991-nomogram"
+model = "dewaard-1991"
+kind = "author"
+source = "de Waard, Lotz & Milliams 1991, nomogram example: '0.2 bar CO2 at 120 °C gives 10 x 0.7 = 7 mm/y'"
+locator = "Figure 1, p. 977. The nomogram uses partial pressure; at 0.2 bar the fugacity is 0.02% lower"
+url = "https://doi.org/10.5006/1.3585212"
+inputs = { temperature_c = 120, pressure_bar = 0.2, co2_mol_percent = 100 }
+expect = [
+    { quantity = "base_rate_mm_per_year", printed = 10, low = 9.5, high = 10.5, basis = "read as two significant figures" },
+    { quantity = "scale_factor", printed = 0.7, low = 0.65, high = 0.75, basis = "one decimal place" },
+    { quantity = "rate_mm_per_year", printed = 7, low = 6.175, high = 7.875, basis = "product of the two rounded factors (9.5 x 0.65 to 10.5 x 0.75)" },
+]
+
+[[case]]
+id = "dwlm1991-ph-nomogram"
+model = "dewaard-1991"
+kind = "author"
+source = "de Waard, Lotz & Milliams 1991, pH nomogram example: '0.4 bar CO2 at 40 °C gives pH of 4.1'"
+locator = "Figure 6, p. 979 (Eq 7)"
+url = "https://doi.org/10.5006/1.3585212"
+inputs = { temperature_c = 40, pressure_bar = 0.4, co2_mol_percent = 100 }
+expect = [
+    { quantity = "co2_ph", printed = 4.1, low = 4.05, high = 4.15, basis = "one decimal place" },
+]
+
+[[case]]
+id = "dwlm1991-scaling-temperature"
+model = "dewaard-1991"
+kind = "author"
+source = "de Waard, Lotz & Milliams 1991, scaling temperature at 1 bar CO2 is 85 °C"
+locator = "Figure 5, p. 978: secondary axis 'temp(1 bar CO2) = 85 ...' at 1/Tscale - 1/T = 0 (Eq 5)"
+url = "https://doi.org/10.5006/1.3585212"
+inputs = { temperature_c = 85, pressure_bar = 1, co2_mol_percent = 100 }
+expect = [
+    { quantity = "scaling_temperature_c", printed = 85, low = 84.5, high = 85.5, basis = "whole degrees" },
+]
+
+[[case]]
+id = "dwlm1991-once-through-20c"
+model = "dewaard-1991"
+kind = "measured"
+source = "de Waard, Lotz & Milliams 1991: corrosion in Fe-free 'once-through' tests at the initial pH was 3.3 times the nomogram rate at 20 °C"
+locator = "p. 980, text under Eq 9; Figure 8. Input pH is the initial pH from Eq 7"
+url = "https://doi.org/10.5006/1.3585212"
+inputs = { temperature_c = 20, pressure_bar = 1, co2_mol_percent = 100, ph = 3.794 }
+expect = [
+    { quantity = "ph_factor", printed = 3.3, basis = "observed ratio; the paper gives no uncertainty" },
+]
+
+[[case]]
+id = "dwlm1991-once-through-80c"
+model = "dewaard-1991"
+kind = "measured"
+source = "de Waard, Lotz & Milliams 1991: corrosion in Fe-free 'once-through' tests at the initial pH was 2.2 times the nomogram rate at 80 °C"
+locator = "p. 980, text under Eq 9; Figure 8. Input pH is the initial pH from Eq 7"
+url = "https://doi.org/10.5006/1.3585212"
+inputs = { temperature_c = 80, pressure_bar = 1, co2_mol_percent = 100, ph = 4.044 }
+expect = [
+    { quantity = "ph_factor", printed = 2.2, basis = "observed ratio; the paper gives no uncertainty" },
+]
+
+[[case]]
+id = "dld1995-fig6-ph39-31ms"
+model = "dewaard-1995"
+kind = "measured"
+source = "de Waard, Lotz & Dugstad 1995, measured corrosion rate of St-52 steel at 40 °C, 2.5 bar CO2, pH 3.9, 3.1 m/s: 19.7 mm/y"
+locator = "Figure 6, p. 12, read from the plot by pixel position (about ±0.2 mm/y). Diameter 0.05 m as stated for Figure 9; the 80 mm test loop split by the row of coupons has a hydraulic diameter of 0.049 m"
+url = "https://www.osti.gov/biblio/106125"
+inputs = { temperature_c = 40, pressure_bar = 2.5, co2_mol_percent = 100, velocity_m_s = 3.1, diameter_m = 0.05, ph = 3.9 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 19.7, basis = "measured; the paper reports a 25% standard deviation for the model against such data" },
+]
+
+[[case]]
+id = "dld1995-fig6-ph39-85ms"
+model = "dewaard-1995"
+kind = "measured"
+source = "de Waard, Lotz & Dugstad 1995, measured corrosion rate of St-52 steel at 40 °C, 2.5 bar CO2, pH 3.9, 8.5 m/s: 24.2 mm/y"
+locator = "Figure 6, p. 12, read from the plot by pixel position (about ±0.2 mm/y). Diameter 0.05 m as stated for Figure 9; the 80 mm test loop split by the row of coupons has a hydraulic diameter of 0.049 m"
+url = "https://www.osti.gov/biblio/106125"
+inputs = { temperature_c = 40, pressure_bar = 2.5, co2_mol_percent = 100, velocity_m_s = 8.5, diameter_m = 0.05, ph = 3.9 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 24.2, basis = "measured; the paper reports a 25% standard deviation for the model against such data" },
+]
+
+[[case]]
+id = "dld1995-fig6-ph39-13ms"
+model = "dewaard-1995"
+kind = "measured"
+source = "de Waard, Lotz & Dugstad 1995, measured corrosion rate of St-52 steel at 40 °C, 2.5 bar CO2, pH 3.9, 13 m/s: 26.2 mm/y"
+locator = "Figure 6, p. 12, read from the plot by pixel position (about ±0.2 mm/y). Diameter 0.05 m as stated for Figure 9; the 80 mm test loop split by the row of coupons has a hydraulic diameter of 0.049 m"
+url = "https://www.osti.gov/biblio/106125"
+inputs = { temperature_c = 40, pressure_bar = 2.5, co2_mol_percent = 100, velocity_m_s = 13, diameter_m = 0.05, ph = 3.9 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 26.2, basis = "measured; the paper reports a 25% standard deviation for the model against such data" },
+]
+
+[[case]]
+id = "dld1995-fig6-ph565-31ms"
+model = "dewaard-1995"
+kind = "measured"
+source = "de Waard, Lotz & Dugstad 1995, measured corrosion rate of St-52 steel at 40 °C, 2.5 bar CO2, pH 5.65, 3.1 m/s: 7.0 mm/y"
+locator = "Figure 6, p. 12, read from the plot by pixel position (about ±0.2 mm/y). Diameter 0.05 m as stated for Figure 9; the 80 mm test loop split by the row of coupons has a hydraulic diameter of 0.049 m"
+url = "https://www.osti.gov/biblio/106125"
+inputs = { temperature_c = 40, pressure_bar = 2.5, co2_mol_percent = 100, velocity_m_s = 3.1, diameter_m = 0.05, ph = 5.65 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 7.0, basis = "measured; the paper reports a 25% standard deviation for the model against such data" },
+]
+
+[[case]]
+id = "dld1995-fig6-ph565-85ms"
+model = "dewaard-1995"
+kind = "measured"
+source = "de Waard, Lotz & Dugstad 1995, measured corrosion rate of St-52 steel at 40 °C, 2.5 bar CO2, pH 5.65, 8.5 m/s: 10.1 mm/y"
+locator = "Figure 6, p. 12, read from the plot by pixel position (about ±0.2 mm/y). Diameter 0.05 m as stated for Figure 9; the 80 mm test loop split by the row of coupons has a hydraulic diameter of 0.049 m"
+url = "https://www.osti.gov/biblio/106125"
+inputs = { temperature_c = 40, pressure_bar = 2.5, co2_mol_percent = 100, velocity_m_s = 8.5, diameter_m = 0.05, ph = 5.65 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 10.1, basis = "measured; the paper reports a 25% standard deviation for the model against such data" },
+]
+
+[[case]]
+id = "dld1995-fig6-ph565-13ms"
+model = "dewaard-1995"
+kind = "measured"
+source = "de Waard, Lotz & Dugstad 1995, measured corrosion rate of St-52 steel at 40 °C, 2.5 bar CO2, pH 5.65, 13 m/s: 7.2 mm/y"
+locator = "Figure 6, p. 12, read from the plot by pixel position (about ±0.2 mm/y). Diameter 0.05 m as stated for Figure 9; the 80 mm test loop split by the row of coupons has a hydraulic diameter of 0.049 m"
+url = "https://www.osti.gov/biblio/106125"
+inputs = { temperature_c = 40, pressure_bar = 2.5, co2_mol_percent = 100, velocity_m_s = 13, diameter_m = 0.05, ph = 5.65 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 7.2, basis = "measured; the paper reports a 25% standard deviation for the model against such data" },
+]
+
+[[case]]
+id = "aaker-gas-line"
+model = "dewaard-1991"
+kind = "worked-example"
+source = "G. A. Aaker Jr., CO2 corrosion prediction example: 48 °C, 245 psi, 4% CO2 gives 2.19 mm/y"
+locator = "Pages 2-3. Takes 15 psi/bar, so pressure is 16.33 bar. (One line misprints 48 °C as 68 °C.)"
+url = "https://engineeringserviceslp.com/wp-content/uploads/2020/11/CORR1-PREDICTIONS.pdf"
+inputs = { temperature_c = 48, pressure_bar = 16.3333, co2_mol_percent = 4 }
+expect = [
+    { quantity = "co2_fugacity_bar", printed = 0.6221, low = 0.6209, high = 0.6233, basis = "its exponent -0.0013 is rounded to 2 figures (-0.00135 to -0.00125)" },
+    { quantity = "rate_mm_per_year", printed = 2.19, low = 2.165, high = 2.215, basis = "its intermediate 5.32 is rounded to 2 decimals, so ±0.005 in log10(rate)" },
+]
+
+[[case]]
+id = "midstream-example"
+model = "dewaard-1991"
+kind = "worked-example"
+source = "Midstream Calculator, worked example: 65 °C, 2 bar CO2 gives 8.8 mm/y"
+locator = "Section 2. Uses partial pressure; at 2 bar fugacity changes the rate by 0.3%"
+url = "https://midstreamcalculator.com/engineering/pipeline-ops/co2-corrosion-fundamentals.html"
+inputs = { temperature_c = 65, pressure_bar = 2, co2_mol_percent = 100 }
+expect = [
+    { quantity = "base_rate_mm_per_year", printed = 8.8, low = 8.75, high = 8.85, basis = "one decimal place" },
+]
+
+[[case]]
+id = "neqsim-fugacity"
+model = "dewaard-1991"
+kind = "independent"
+source = "NeqSim, NORSOK M-506 fugacity coefficient 0.9034571 at 60 °C, 40 bara (1% CO2, so 0.4 bar x 0.9034571)"
+locator = "NORSOK M-506 documentation page"
+url = "https://equinor.github.io/neqsim/process/corrosion/norsok_m506_corrosion_rate"
+inputs = { temperature_c = 60, pressure_bar = 40, co2_mol_percent = 1 }
+expect = [
+    { quantity = "co2_fugacity_bar", printed = 0.36138284, low = 0.36138282, high = 0.36138286, basis = "seven decimal places in the coefficient" },
+]
+
+[[case]]
+id = "neqsim-norsok-documented"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 documented example: 60 °C, 40 bara, 1 mol% CO2, pH 4, 19 Pa gives 6.30919 mm/year"
+locator = "NORSOK M-506 documentation page, 'Unmitigated rate from the 2005 edition'"
+url = "https://equinor.github.io/neqsim/process/corrosion/norsok_m506_corrosion_rate"
+inputs = { temperature_c = 60, pressure_bar = 40, co2_mol_percent = 1, ph = 4, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 6.30919, low = 6.309185, high = 6.309195, basis = "five decimal places" },
+]
+
+[[case]]
+id = "neqsim-norsok-given-fugacity"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: 60 °C, fugacity 0.38275 bar, pH 4, 19 Pa"
+locator = "NorsokM506Rev2Test.referenceCaseDistinguishesSpecifiedFugacityFromCalculatedFugacity"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 60, co2_fugacity_bar = 0.38275, ph = 4, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 6.537947513998961, low = 6.537947512998961, high = 6.537947514998961, basis = "the test asserts 1e-12; 1e-9 allowed for floating point" },
+]
+
+[[case]]
+id = "neqsim-norsok-table-5c"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: rate at each Table 1 temperature, fugacity 1 bar, pH 5.5, 19 Pa"
+locator = "NorsokM506Rev2Test.rateUsesThePHCurveAtEachTabulatedTemperature"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 5, co2_fugacity_bar = 1.0, ph = 5.5, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.295344, low = 0.29534399899999997, high = 0.295344001, basis = "the test asserts 1e-11; 1e-9 allowed for floating point" },
+]
+
+[[case]]
+id = "neqsim-norsok-table-15c"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: rate at each Table 1 temperature, fugacity 1 bar, pH 5.5, 19 Pa"
+locator = "NorsokM506Rev2Test.rateUsesThePHCurveAtEachTabulatedTemperature"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 15, co2_fugacity_bar = 1.0, ph = 5.5, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.917748, low = 0.917747999, high = 0.917748001, basis = "the test asserts 1e-11; 1e-9 allowed for floating point" },
+]
+
+[[case]]
+id = "neqsim-norsok-table-20c"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: rate at each Table 1 temperature, fugacity 1 bar, pH 5.5, 19 Pa"
+locator = "NorsokM506Rev2Test.rateUsesThePHCurveAtEachTabulatedTemperature"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 20, co2_fugacity_bar = 1.0, ph = 5.5, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 2.5526701, low = 2.5526700989999997, high = 2.552670101, basis = "the test asserts 1e-11; 1e-9 allowed for floating point" },
+]
+
+[[case]]
+id = "neqsim-norsok-table-40c"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: rate at each Table 1 temperature, fugacity 1 bar, pH 5.5, 19 Pa"
+locator = "NorsokM506Rev2Test.rateUsesThePHCurveAtEachTabulatedTemperature"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 40, co2_fugacity_bar = 1.0, ph = 5.5, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 4.78531835, low = 4.785318349, high = 4.785318351, basis = "the test asserts 1e-11; 1e-9 allowed for floating point" },
+]
+
+[[case]]
+id = "neqsim-norsok-table-60c"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: rate at each Table 1 temperature, fugacity 1 bar, pH 5.5, 19 Pa"
+locator = "NorsokM506Rev2Test.rateUsesThePHCurveAtEachTabulatedTemperature"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 60, co2_fugacity_bar = 1.0, ph = 5.5, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 4.0484585625, low = 4.0484585614999995, high = 4.0484585635, basis = "the test asserts 1e-11; 1e-9 allowed for floating point" },
+]
+
+[[case]]
+id = "neqsim-norsok-table-80c"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: rate at each Table 1 temperature, fugacity 1 bar, pH 5.5, 19 Pa"
+locator = "NorsokM506Rev2Test.rateUsesThePHCurveAtEachTabulatedTemperature"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 80, co2_fugacity_bar = 1.0, ph = 5.5, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 3.1954971949482, low = 3.1954971939481998, high = 3.1954971959482, basis = "the test asserts 1e-11; 1e-9 allowed for floating point" },
+]
+
+[[case]]
+id = "neqsim-norsok-table-90c"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: rate at each Table 1 temperature, fugacity 1 bar, pH 5.5, 19 Pa"
+locator = "NorsokM506Rev2Test.rateUsesThePHCurveAtEachTabulatedTemperature"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 90, co2_fugacity_bar = 1.0, ph = 5.5, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.8194121022589, low = 0.8194121012589001, high = 0.8194121032589, basis = "the test asserts 1e-11; 1e-9 allowed for floating point" },
+]
+
+[[case]]
+id = "neqsim-norsok-table-120c"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: rate at each Table 1 temperature, fugacity 1 bar, pH 5.5, 19 Pa"
+locator = "NorsokM506Rev2Test.rateUsesThePHCurveAtEachTabulatedTemperature"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 120, co2_fugacity_bar = 1.0, ph = 5.5, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 1.199590875, low = 1.1995908739999999, high = 1.199590876, basis = "the test asserts 1e-11; 1e-9 allowed for floating point" },
+]
+
+[[case]]
+id = "neqsim-norsok-table-150c"
+model = "norsok-m506"
+kind = "independent"
+source = "NeqSim (Equinor), NORSOK M-506 Rev. 2 unit test: rate at each Table 1 temperature, fugacity 1 bar, pH 5.5, 19 Pa"
+locator = "NorsokM506Rev2Test.rateUsesThePHCurveAtEachTabulatedTemperature"
+url = "https://github.com/equinor/neqsim/blob/308bef1dfb/src/test/java/neqsim/process/corrosion/NorsokM506Rev2Test.java"
+inputs = { temperature_c = 150, co2_fugacity_bar = 1.0, ph = 5.5, wall_shear_stress_pa = 19 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.192511, low = 0.192510999, high = 0.192511001, basis = "the test asserts 1e-11; 1e-9 allowed for floating point" },
+]
+
+# Gaps, printed in the report.
+
+[[gap]]
+model = "dewaard-1991"
+text = "The condensation, oil and glycol factors (Eqs 11-13) are not implemented."
+
+[[gap]]
+model = "dewaard-1995"
+text = """Implemented from the paper (CORROSION/95 paper 128). It gives no worked examples or tables. Figure 6 has \
+measured points (included above, not judged), but its model curves fit constants of about 5.02 and 2.0 rather \
+than the printed 4.93 and 2.45 (Eq 10), so they were probably drawn from an earlier fit and are not used. \
+The paper reports a fit to 221 points with R2 = 0.91, a 25% standard deviation and a -4% mean error, \
+which cannot be checked without the data. Smith & de Waard (2005) quote 4.84 and 2.8, which are the paper's \
+zero-alloy baseline for normalised steels (Eqs 15-16) and need the composition factors (Eqs 17-18)."""
+
+[[gap]]
+model = "norsok-m506"
+text = """The standard itself has not been consulted. The coefficients come from NeqSim's implementation and agree \
+with three other open implementations (TNO GEMINI, Carbonex and corrosion_profiles_test) apart from one \
+typo in two of them, which fails the continuity check. The standard's in-situ pH and wall shear stress \
+calculations are not implemented: both are inputs. No published measured rate has been compared."""

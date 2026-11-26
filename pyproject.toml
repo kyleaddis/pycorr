@@ -1,21 +1,34 @@
-[project]
-name = "pycorr"
-version = "0.1.0"
-description = "Add your description here"
-readme = "README.md"
-requires-python = ">=3.10"
-dependencies = [
-    "numpy>=2.2.6",
-]
+# Workspace root: holds no package itself. Members:
+#   packages/pycorr  the corrosion-rate library (no runtime dependencies)
+#   apps/*           applications that use it (added as they are created)
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
+[tool.uv.workspace]
+members = ["packages/*"]
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/pycorr"]
+[tool.uv.sources]
+pycorr = { workspace = true }
 
 [dependency-groups]
 dev = [
+    "pycorr",
+    "mypy>=1.18",
     "pytest>=9.0.2",
+    "ruff>=0.14",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["packages/pycorr/tests"]
+addopts = ["--import-mode=importlib"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["pycorr"]
+
+[tool.mypy]
+strict = true
+files = ["packages/pycorr/src"]

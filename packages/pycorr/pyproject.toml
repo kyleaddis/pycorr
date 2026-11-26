@@ -1,0 +1,23 @@
+[project]
+name = "pycorr"
+description = "Corrosion-rate prediction with pluggable models"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Kyle Addis" }]
+dynamic = ["version"]
+dependencies = []
+
+[project.scripts]
+pycorr = "pycorr.cli:main"
+
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "src/pycorr/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pycorr"]
