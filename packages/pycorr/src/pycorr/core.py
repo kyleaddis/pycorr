@@ -125,7 +125,17 @@ class CorrosionModel(ABC):
 
     @classmethod
     def describe(cls) -> dict[str, Any]:
-        """JSON-serializable description, enough to render an input form."""
+        """JSON-serializable description, enough to render an input form.
+
+        Each input has a ``type``: "number", "boolean" or "choice".
+        """
+        hints = get_type_hints(cls.Inputs)
+
+        def kind(f: Any) -> str:
+            if f.metadata.get("choices"):
+                return "choice"
+            return "boolean" if _is_bool(hints[f.name]) else "number"
+
         return {
             "id": cls.id,
             "name": cls.name,
@@ -134,6 +144,7 @@ class CorrosionModel(ABC):
             "inputs": [
                 {
                     "name": f.name,
+                    "type": kind(f),
                     "required": f.default is MISSING,
                     "default": None if f.default is MISSING else f.default,
                     **{

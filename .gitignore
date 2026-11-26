@@ -25,3 +25,6 @@ uv.lock
 
 # Reference papers (copyrighted; keep out of git)
 *.pdf
+
+# Web app build output
+apps/web/dist/

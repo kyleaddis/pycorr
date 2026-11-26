@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>pycorr: corrosion rates</title>
+    <meta
+      name="description"
+      content="Predict CO2 corrosion rates of carbon steel with the De Waard and NORSOK M-506 models, in your browser."
+    />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b4441b'/%3E%3Ctext x='16' y='23' font-family='system-ui,sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='white'%3Ep%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+    <!-- Pyodide runs Python in the browser; pycorr itself is loaded from this site. -->
+    <script
+      src="https://cdn.jsdelivr.net/pyodide/v314.0.7/full/pyodide.js"
+      integrity="sha384-hYKrcQ7FiKU7f1c92md9N2eh7BoBVX4CPkNDfQyyVclsjZevvDOBUkajGcYk1EF8"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <h1>pycorr</h1>
+      <p class="tagline">CO<sub>2</sub> corrosion rates of carbon steel, calculated in your browser.</p>
+    </header>
+
+    <main>
+      <p id="status" class="status" role="status" aria-live="polite">Loading Python…</p>
+
+      <div id="app" class="layout" hidden>
+        <section class="panel" aria-labelledby="inputs-heading">
+          <h2 id="inputs-heading">Model and conditions</h2>
+
+          <label class="field" for="model">
+            <span class="field-label">Model</span>
+            <select id="model"></select>
+          </label>
+
+          <div id="model-info" class="model-info">
+            <p id="model-description"></p>
+            <p class="meta"><span class="meta-label">Reference:</span> <span id="model-reference"></span></p>
+            <p class="meta"><span class="meta-label">Validation:</span> <span id="model-validation"></span></p>
+          </div>
+
+          <form id="inputs" novalidate>
+            <div id="fields" class="fields"></div>
+            <p id="form-error" class="form-error" role="alert" hidden></p>
+            <div class="actions">
+              <button type="submit">Calculate</button>
+              <button type="button" id="compare" class="secondary">Compare all models</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="results-heading" aria-live="polite">
+          <h2 id="results-heading">Result</h2>
+          <p id="results-empty" class="muted">Enter the conditions and press Calculate.</p>
+
+          <div id="result" hidden>
+            <p class="rate">
+              <span id="rate-mm" class="rate-value"></span> <span class="rate-unit">mm/year</span>
+            </p>
+            <p class="muted"><span id="rate-mpy"></span> mpy</p>
+            <ul id="warnings" class="warnings"></ul>
+            <h3>Details</h3>
+            <table class="details">
+              <tbody id="components"></tbody>
+            </table>
+          </div>
+
+          <div id="comparison" hidden>
+            <table class="details">
+              <thead>
+                <tr><th scope="col">Model</th><th scope="col">mm/year</th><th scope="col">Notes</th></tr>
+              </thead>
+              <tbody id="comparison-rows"></tbody>
+            </table>
+            <p class="muted">Each model uses only the inputs it takes, from any model's form.</p>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        <span id="version"></span> · Open source under Apache-2.0 ·
+        Results are estimates; check them against the referenced papers before engineering use.
+      </p>
+    </footer>
+  </body>
+</html>
