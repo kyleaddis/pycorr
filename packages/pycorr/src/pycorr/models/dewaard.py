@@ -24,9 +24,13 @@ def _scale_factor(temperature_k: float, co2_bar: float, exponent: float = 0.6) -
     return float(10 ** min(0.0, log_factor))
 
 
-def _scaling_temperature_c(fugacity: float) -> float:
-    """1991 Eq 5: where the scale factor reaches 1 and the rate peaks."""
-    return 2400 / (6.7 + 0.6 * math.log10(fugacity)) - 273.15
+def _scaling_temperature_c(fugacity: float) -> float | None:
+    """1991 Eq 5: where the scale factor reaches 1 and the rate peaks.
+
+    None when it does not exist, which happens below about 1e-11 bar of CO2.
+    """
+    denominator = 6.7 + 0.6 * math.log10(fugacity)
+    return 2400 / denominator - 273.15 if denominator > 0 else None
 
 
 @dataclass(frozen=True)
@@ -87,19 +91,20 @@ class DeWaard1991(CorrosionModel):
                 "pH is above FeCO3/Fe3O4 saturation; the paper calls this correction "
                 "doubtful and derived for very low CO2 pressures (Eq 10)"
             )
-        return Rate(
-            base * scale * ph_factor,
-            {
-                "co2_fugacity_bar": fugacity,
-                "base_rate_mm_per_year": base,
-                "scale_factor": scale,
-                "scaling_temperature_c": _scaling_temperature_c(fugacity),
-                "co2_ph": co2_ph,
-                "saturation_ph": saturation_ph,
-                "ph_factor": ph_factor,
-            },
-            tuple(warnings),
-        )
+        components = {
+            "co2_fugacity_bar": fugacity,
+            "base_rate_mm_per_year": base,
+            "scale_factor": scale,
+            "co2_ph": co2_ph,
+            "saturation_ph": saturation_ph,
+            "ph_factor": ph_factor,
+        }
+        scaling_temperature = _scaling_temperature_c(fugacity)
+        if scaling_temperature is None:
+            warnings.append("CO2 fugacity is too low for a scaling temperature to exist")
+        else:
+            components["scaling_temperature_c"] = scaling_temperature
+        return Rate(base * scale * ph_factor, components, tuple(warnings))
 
 
 # Steel groups in the 1995 paper:

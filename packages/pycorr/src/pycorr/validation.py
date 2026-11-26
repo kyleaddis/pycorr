@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import tomllib
 from collections.abc import Sequence
 from dataclasses import dataclass
@@ -65,11 +66,16 @@ class Check:
 
     @property
     def difference_percent(self) -> float:
+        """NaN when the printed value is zero."""
+        if self.expectation.printed == 0:
+            return math.nan
         return 100 * (self.calculated / self.expectation.printed - 1)
 
     @property
     def difference_text(self) -> str:
         """To one decimal place, without a sign on zero (so reports match across platforms)."""
+        if math.isnan(self.difference_percent):
+            return "n/a"
         return f"{round(self.difference_percent, 1) + 0.0:+.1f}%"
 
 
@@ -100,6 +106,8 @@ def validate(cases: Sequence[Case] | None = None) -> list[Check]:
     for case in load_cases() if cases is None else cases:
         result = predict(case.model, **case.inputs)
         values = {**result.components, "rate_mm_per_year": result.rate_mm_per_year}
+        if unknown := [e.quantity for e in case.expect if e.quantity not in values]:
+            raise ValueError(f"{case.id}: {case.model} has no result named {', '.join(unknown)}")
         checks.extend(Check(case, e, values[e.quantity]) for e in case.expect)
     return checks
 
@@ -128,10 +136,14 @@ def coverage(checks: Sequence[Check]) -> dict[str, str]:
     return status
 
 
-def markdown_report(checks: Sequence[Check] | None = None) -> str:
-    """The report in docs/VALIDATION.md."""
+def markdown_report(checks: Sequence[Check] | None = None, path: Path | None = None) -> str:
+    """The report in docs/VALIDATION.md, for the cases and gaps in ``path``.
+
+    ``path`` defaults to the cases shipped with pycorr; pass the same file the
+    checks came from so the gaps match.
+    """
     if checks is None:
-        checks = validate()
+        checks = validate(load_cases(path))
     lines = [
         "# Validation",
         "",
@@ -175,5 +187,5 @@ def markdown_report(checks: Sequence[Check] | None = None) -> str:
             "",
         ]
     lines += ["## Gaps", ""]
-    lines += [f"- **{g['model']}**: {g['text']}" for g in _document(None).get("gap", [])]
+    lines += [f"- **{g['model']}**: {g['text']}" for g in _document(path).get("gap", [])]
     return "\n".join(lines) + "\n"

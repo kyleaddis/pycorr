@@ -8,6 +8,7 @@ corrosion of carbon steel, and is built so new models are easy to add.
 | `dewaard-1991` | De Waard, Lotz & Milliams (1991) |
 | `dewaard-1995` | De Waard, Lotz & Dugstad (1995) |
 | `norsok-m506` | NORSOK M-506 Rev. 2 (2005) |
+
 Pure Python (3.11+), no runtime dependencies.
 
 ## Install

@@ -80,7 +80,7 @@ def compare(model_ids: Iterable[str] | None = None, **inputs: Any) -> Comparison
     """Run several models (default: all) on the same conditions.
 
     Each model receives only the inputs it uses. Models that cannot run on
-    these conditions are reported in ``skipped``. An input that no selected
+    these conditions, or fail numerically, are reported in ``skipped``. An input that no selected
     model uses is an error, since it is probably a typo.
     """
     ids = [m.id for m in list_models()] if model_ids is None else list(model_ids)
@@ -94,6 +94,6 @@ def compare(model_ids: Iterable[str] | None = None, **inputs: Any) -> Comparison
         accepted = {k: v for k, v in inputs.items() if k in model.input_names()}
         try:
             results[model.id] = model.predict(**accepted)
-        except InputError as error:
+        except (InputError, ArithmeticError) as error:
             skipped[model.id] = str(error)
     return Comparison(results, skipped)

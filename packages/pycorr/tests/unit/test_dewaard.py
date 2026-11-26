@@ -164,3 +164,10 @@ def test_stagnant_flow_is_rejected():
 def test_out_of_range_temperature_warns():
     assert run91(temperature_c=145).warnings
     assert not run91().warnings
+
+
+def test_1991_scaling_temperature_is_left_out_when_it_does_not_exist():
+    result = run91(pressure_bar=1e-11, co2_mol_percent=10)
+    assert "scaling_temperature_c" not in result.components
+    assert any("scaling temperature" in w for w in result.warnings)
+    assert run91().components["scaling_temperature_c"] == pytest.approx(85.0, abs=0.5)

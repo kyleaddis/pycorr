@@ -62,3 +62,30 @@ def test_cli_passes(capsys):
 def test_report_is_current():
     report = Path(__file__).parents[2] / "docs" / "VALIDATION.md"
     assert report.read_text(encoding="utf-8") == markdown_report()
+
+
+def test_bad_case_files_fail_clearly(tmp_path):
+    case = """[[case]]
+id = "x"
+model = "dewaard-1991"
+kind = "author"
+source = "s"
+locator = "l"
+url = "https://example.com"
+inputs = { temperature_c = 25, pressure_bar = 1, co2_mol_percent = 100 }
+expect = [{ quantity = "QUANTITY", printed = PRINTED, basis = "b" }]
+
+[[gap]]
+model = "dewaard-1991"
+text = "custom gap"
+"""
+    typo = tmp_path / "typo.toml"
+    typo.write_text(case.replace("QUANTITY", "scale_facter").replace("PRINTED", "1"))
+    with pytest.raises(ValueError, match="x: dewaard-1991 has no result named scale_facter"):
+        validate(load_cases(typo))
+
+    zero = tmp_path / "zero.toml"
+    zero.write_text(case.replace("QUANTITY", "ph_factor").replace("PRINTED", "0"))
+    report = markdown_report(validate(load_cases(zero)), zero)
+    assert "| n/a |" in report and "custom gap" in report
+    assert "NORSOK" not in report.split("## Gaps")[1]

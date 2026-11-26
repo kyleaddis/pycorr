@@ -122,3 +122,79 @@ def test_cli(capsys):
     assert main(["run", "nope", *args]) == 2
     assert main(["run", "dewaard-1991", *args, "ph=abc"]) == 2
     assert "must be a number" in capsys.readouterr().err
+
+
+HUGE = {
+    **BASE,
+    "pressure_bar": 1e300,
+    "co2_mol_percent": 50,
+    "velocity_m_s": 5,
+    "diameter_m": 0.1,
+    "ph": 5.0,
+    "wall_shear_stress_pa": 10,
+}
+
+
+def test_compare_skips_a_model_that_fails_numerically():
+    comparison = compare(**HUGE)
+    assert "invalid rate" in comparison.skipped["dewaard-1995"]
+    assert "dewaard-1991" in comparison.results
+
+
+def test_cli_reports_numerical_failure_without_traceback(capsys):
+    args = [f"{k}={v}" for k, v in HUGE.items() if k != "wall_shear_stress_pa"]
+    assert main(["run", "dewaard-1995", *args]) == 2
+    assert capsys.readouterr().err.startswith("error:")
+
+
+def test_cli_rejects_repeated_inputs_and_keeps_choices_as_text(capsys):
+    args = [f"{k}={v}" for k, v in BASE.items()]
+    assert main(["run", "dewaard-1991", *args, "temperature_c=60"]) == 2
+    assert "more than once" in capsys.readouterr().err
+
+    class Numbered(Constant):
+        id = "numbered"
+
+        @dataclass(frozen=True)
+        class Inputs:
+            grade: str = param("Grade", choices=("1", "2"))
+
+        def calculate(self, inputs):
+            return Rate(float(inputs.grade))
+
+    original = dict(registry._models)
+    try:
+        list_models()
+        register(Numbered)
+        assert main(["run", "numbered", "grade=2"]) == 0
+        assert "2.000 mm/year" in capsys.readouterr().out
+    finally:
+        registry._models.clear()
+        registry._models.update(original)
+
+
+def test_boolean_inputs_are_recognised_by_type():
+    class Flags(CorrosionModel):
+        id = "flags"
+        name = "Flags"
+
+        @dataclass(frozen=True)
+        class Inputs:
+            wet: bool = param("Wet")
+            dry: bool | None = param("Dry", default=None)
+
+        def calculate(self, inputs):
+            return Rate(1.0 if inputs.wet else 0.0)
+
+    assert Flags().predict(wet=True).rate_mm_per_year == 1.0
+    assert Flags().predict(wet=False, dry=True).rate_mm_per_year == 0.0
+    with pytest.raises(InputError) as error:
+        Flags().predict(wet=1)
+    assert set(error.value.errors) == {"wet"}
+
+
+def test_input_error_survives_pickling():
+    import pickle
+
+    error = pickle.loads(pickle.dumps(InputError({"a": "b"})))
+    assert error.errors == {"a": "b"} and str(error) == "a: b"

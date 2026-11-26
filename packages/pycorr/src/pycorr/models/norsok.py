@@ -125,6 +125,16 @@ class NorsokM506(CorrosionModel):
 
     def calculate(self, inputs: Any) -> Rate:
         fugacity = inputs.co2_fugacity_bar
+        warnings = []
+        if fugacity is not None:
+            ignored = [
+                n for n in ("pressure_bar", "co2_mol_percent") if getattr(inputs, n) is not None
+            ]
+            if ignored:
+                warnings.append(
+                    f"co2_fugacity_bar was given, so {' and '.join(ignored)} "
+                    "did not set the CO2 level"
+                )
         if fugacity is None:
             if inputs.pressure_bar is None or inputs.co2_mol_percent is None:
                 missing = [
@@ -138,7 +148,6 @@ class NorsokM506(CorrosionModel):
             fugacity = co2_fugacity(
                 inputs.temperature_c, inputs.pressure_bar, inputs.co2_mol_percent
             )
-        warnings = []
         if not 0.1 <= fugacity <= 10:
             warnings.append(
                 f"CO2 fugacity {fugacity:.3g} bar is outside the standard's range of 0.1 to 10 bar"

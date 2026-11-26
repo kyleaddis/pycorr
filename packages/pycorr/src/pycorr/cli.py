@@ -13,12 +13,28 @@ from pycorr.registry import UnknownModelError, compare, get_model, list_models, 
 from pycorr.validation import coverage, markdown_report, validate
 
 
-def _parse_inputs(pairs: Sequence[str]) -> dict[str, Any]:
+def _choice_inputs(model_ids: Sequence[str]) -> set[str]:
+    """Inputs that take text from a fixed list, so must not be converted to numbers."""
+    names: set[str] = set()
+    for model_id in model_ids:
+        names.update(
+            spec["name"] for spec in get_model(model_id).describe()["inputs"] if spec["choices"]
+        )
+    return names
+
+
+def _parse_inputs(pairs: Sequence[str], model_ids: Sequence[str]) -> dict[str, Any]:
     values: dict[str, Any] = {}
+    choices = _choice_inputs(model_ids)
     for pair in pairs:
         key, separator, text = pair.partition("=")
         if not separator:
             raise InputError({pair: "expected name=value"})
+        if key in values:
+            raise InputError({key: "given more than once"})
+        if key in choices:
+            values[key] = text
+            continue
         if text.lower() in ("true", "false"):
             values[key] = text.lower() == "true"
             continue
@@ -60,13 +76,14 @@ def _run(args: argparse.Namespace) -> None:
     elif args.command == "describe":
         print(json.dumps(get_model(args.model).describe(), indent=2, ensure_ascii=False))
     elif args.command == "run":
-        result = predict(args.model, **_parse_inputs(args.inputs))
+        result = predict(args.model, **_parse_inputs(args.inputs, [args.model]))
         if args.json:
             print(json.dumps(result.to_dict(), indent=2))
         else:
             _show(result)
     else:
-        comparison = compare(**_parse_inputs(args.inputs))
+        all_ids = [model.id for model in list_models()]
+        comparison = compare(**_parse_inputs(args.inputs, all_ids))
         if args.json:
             results = {k: v.to_dict() for k, v in comparison.results.items()}
             print(json.dumps({"results": results, "skipped": comparison.skipped}, indent=2))
@@ -96,7 +113,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.command == "validate":
             return _validate(args.markdown)
         _run(args)
-    except (InputError, UnknownModelError) as error:
+    # InputError is a ValueError; ValueError also covers a malformed validation file.
+    except (UnknownModelError, ArithmeticError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
     return 0

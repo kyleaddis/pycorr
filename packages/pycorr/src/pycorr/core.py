@@ -6,7 +6,8 @@ import math
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import MISSING, asdict, dataclass, field, fields
-from typing import Any, ClassVar
+from types import UnionType
+from typing import Any, ClassVar, Union, get_args, get_origin, get_type_hints
 
 from pycorr.units import mm_per_year_to_mpy
 
@@ -17,6 +18,17 @@ class InputError(ValueError):
     def __init__(self, errors: Mapping[str, str]) -> None:
         self.errors = dict(errors)
         super().__init__("; ".join(f"{k}: {v}" for k, v in self.errors.items()))
+
+    def __reduce__(self) -> tuple[type[InputError], tuple[dict[str, str]]]:
+        # Lets the error cross process boundaries (pickle), e.g. in a worker pool.
+        return (InputError, (self.errors,))
+
+
+def _is_bool(hint: Any) -> bool:
+    """True for ``bool`` and ``bool | None``."""
+    if hint is bool:
+        return True
+    return get_origin(hint) in (Union, UnionType) and bool in get_args(hint)
 
 
 def param(
@@ -138,6 +150,7 @@ class CorrosionModel(ABC):
         errors = {name: "unknown input" for name in inputs.keys() - cls.input_names()}
         values: dict[str, Any] = {}
         warnings: list[str] = []
+        hints = get_type_hints(cls.Inputs)
         for f in fields(cls.Inputs):
             value = inputs.get(f.name)
             if value is None:
@@ -151,7 +164,7 @@ class CorrosionModel(ABC):
                 else:
                     values[f.name] = value
                 continue
-            if f.name in inputs and isinstance(f.default, bool):
+            if _is_bool(hints[f.name]):
                 if not isinstance(value, bool):
                     errors[f.name] = "must be true or false"
                 else:
