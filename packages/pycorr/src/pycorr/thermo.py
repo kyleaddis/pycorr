@@ -3,6 +3,9 @@
 from pycorr.units import TemperatureConverter
 
 MAX_FUGACITY_PRESSURE_BAR = 250.0
+# Highest total pressure any model accepts: the top of the range in de Waard,
+# Lotz & Milliams 1991 (Figure 3) and of NeqSim's NORSOK M-506 fugacity input.
+MAX_PRESSURE_BAR = 1000.0
 
 
 def co2_fugacity_coefficient(temperature_c: float, pressure_bar: float) -> float:

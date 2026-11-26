@@ -1,4 +1,5 @@
 import json
+import math
 from dataclasses import dataclass
 
 import pytest
@@ -124,27 +125,31 @@ def test_cli(capsys):
     assert "must be a number" in capsys.readouterr().err
 
 
-HUGE = {
-    **BASE,
-    "pressure_bar": 1e300,
-    "co2_mol_percent": 50,
-    "velocity_m_s": 5,
-    "diameter_m": 0.1,
-    "ph": 5.0,
-    "wall_shear_stress_pa": 10,
-}
+class Exploding(CorrosionModel):
+    """Stands in for a model whose arithmetic overflows."""
+
+    id = "exploding"
+    name = "Exploding"
+
+    @dataclass(frozen=True)
+    class Inputs:
+        temperature_c: float = param("Temperature", "°C")
+
+    def calculate(self, inputs):
+        return Rate(math.inf)
 
 
-def test_compare_skips_a_model_that_fails_numerically():
-    comparison = compare(**HUGE)
-    assert "invalid rate" in comparison.skipped["dewaard-1995"]
+def test_compare_skips_a_model_that_fails_numerically(clean_registry):
+    register(Exploding)
+    comparison = compare(**BASE)
+    assert "invalid rate" in comparison.skipped["exploding"]
     assert "dewaard-1991" in comparison.results
 
 
-def test_cli_reports_numerical_failure_without_traceback(capsys):
-    args = [f"{k}={v}" for k, v in HUGE.items() if k != "wall_shear_stress_pa"]
-    assert main(["run", "dewaard-1995", *args]) == 2
-    assert capsys.readouterr().err.startswith("error:")
+def test_cli_reports_numerical_failure_without_traceback(clean_registry, capsys):
+    register(Exploding)
+    assert main(["run", "exploding", "temperature_c=25"]) == 2
+    assert capsys.readouterr().err.startswith("error: exploding produced an invalid rate")
 
 
 def test_cli_rejects_repeated_inputs_and_keeps_choices_as_text(capsys):
@@ -173,6 +178,14 @@ def test_cli_rejects_repeated_inputs_and_keeps_choices_as_text(capsys):
         registry._models.update(original)
 
 
+def test_velocity_is_limited_to_100_m_s():
+    inputs = {**BASE, "diameter_m": 0.1}
+    assert predict("dewaard-1995", **inputs, velocity_m_s=100).rate_mm_per_year > 0
+    with pytest.raises(InputError) as error:
+        predict("dewaard-1995", **inputs, velocity_m_s=100.1)
+    assert set(error.value.errors) == {"velocity_m_s"}
+
+
 def test_boolean_inputs_are_recognised_by_type():
     class Flags(CorrosionModel):
         id = "flags"
@@ -198,3 +211,19 @@ def test_input_error_survives_pickling():
 
     error = pickle.loads(pickle.dumps(InputError({"a": "b"})))
     assert error.errors == {"a": "b"} and str(error) == "a: b"
+
+
+@pytest.mark.parametrize("model", ["dewaard-1991", "dewaard-1995", "norsok-m506"])
+def test_pressure_is_limited_to_1000_bar(model):
+    inputs = {**BASE, "velocity_m_s": 5, "diameter_m": 0.1, "ph": 5.0, "wall_shear_stress_pa": 10}
+    accepted = {k: v for k, v in inputs.items() if k in get_model(model).input_names()}
+    assert predict(model, **{**accepted, "pressure_bar": 1000}).rate_mm_per_year > 0
+    with pytest.raises(InputError) as error:
+        predict(model, **{**accepted, "pressure_bar": 1000.1})
+    assert set(error.value.errors) == {"pressure_bar"}
+
+
+def test_norsok_fugacity_is_limited_too():
+    inputs = {"temperature_c": 60, "ph": 5.0, "wall_shear_stress_pa": 10}
+    with pytest.raises(InputError):
+        predict("norsok-m506", **inputs, co2_fugacity_bar=1001)

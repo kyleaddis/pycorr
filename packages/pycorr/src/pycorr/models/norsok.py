@@ -15,7 +15,7 @@ from typing import Any
 
 from pycorr.core import CorrosionModel, InputError, Rate, param
 from pycorr.registry import register
-from pycorr.thermo import co2_fugacity
+from pycorr.thermo import MAX_PRESSURE_BAR, co2_fugacity
 
 PhFunction = Callable[[float], float]
 
@@ -115,12 +115,18 @@ class NorsokM506(CorrosionModel):
         wall_shear_stress_pa: float = param(
             "Wall shear stress", "Pa", above=0, recommended=(1, 150)
         )
-        pressure_bar: float | None = param("Total pressure", "bar", default=None, above=0)
+        pressure_bar: float | None = param(
+            "Total pressure", "bar", default=None, above=0, maximum=MAX_PRESSURE_BAR
+        )
         co2_mol_percent: float | None = param(
             "CO2 in gas", "mol%", default=None, above=0, maximum=100
         )
         co2_fugacity_bar: float | None = param(
-            "CO2 fugacity (overrides pressure and CO2 %)", "bar", default=None, above=0
+            "CO2 fugacity (overrides pressure and CO2 %)",
+            "bar",
+            default=None,
+            above=0,
+            maximum=MAX_PRESSURE_BAR,
         )
 
     def calculate(self, inputs: Any) -> Rate:

@@ -11,7 +11,7 @@ from typing import Any
 
 from pycorr.core import CorrosionModel, InputError, Rate, param
 from pycorr.registry import register
-from pycorr.thermo import co2_fugacity
+from pycorr.thermo import MAX_PRESSURE_BAR, co2_fugacity
 from pycorr.units import TemperatureConverter
 
 DWLM_1991 = "de Waard, Lotz & Milliams, Corrosion 47(12), 1991, p. 976"
@@ -38,7 +38,9 @@ class CO2Inputs:
     """Conditions common to the De Waard models."""
 
     temperature_c: float = param("Temperature", "°C", above=0, maximum=150, recommended=(0, 140))
-    pressure_bar: float = param("Total pressure", "bar", above=0, recommended=(0, 250))
+    pressure_bar: float = param(
+        "Total pressure", "bar", above=0, maximum=MAX_PRESSURE_BAR, recommended=(0, 250)
+    )
     co2_mol_percent: float = param("CO2 in gas", "mol%", above=0, maximum=100)
 
 
@@ -133,9 +135,12 @@ class DeWaard1995(CorrosionModel):
         temperature_c: float = param(
             "Temperature", "°C", above=0, maximum=150, recommended=(20, 80)
         )
-        pressure_bar: float = param("Total pressure", "bar", above=0)
+        pressure_bar: float = param("Total pressure", "bar", above=0, maximum=MAX_PRESSURE_BAR)
         co2_mol_percent: float = param("CO2 in gas", "mol%", above=0, maximum=100)
-        velocity_m_s: float = param("Liquid velocity", "m/s", above=0, recommended=(3.1, 13))
+        # Hard limit: far above anything the paper covers (Figure 6 is plotted to 20 m/s).
+        velocity_m_s: float = param(
+            "Liquid velocity", "m/s", above=0, maximum=100, recommended=(3.1, 13)
+        )
         diameter_m: float = param("Hydraulic diameter", "m", above=0)
         ph: float | None = param(
             "Actual pH (default: pH of water and CO2 only)", default=None, minimum=0, maximum=14
