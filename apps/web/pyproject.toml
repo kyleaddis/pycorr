@@ -1,0 +1,11 @@
+# The web app: static files plus a small Python bridge that runs in the
+# browser (Pyodide). Not a Python package; this file makes it a workspace
+# member so its tests run with pycorr's.
+[project]
+name = "pycorr-web"
+version = "0.0.0"
+requires-python = ">=3.11"
+dependencies = ["pycorr"]
+
+[tool.uv]
+package = false

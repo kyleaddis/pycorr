@@ -102,6 +102,14 @@ def test_unknown_model():
         get_model("nope")
 
 
+def test_describe_gives_each_input_a_type():
+    types = {i["name"]: i["type"] for i in get_model("dewaard-1995").describe()["inputs"]}
+    assert types["temperature_c"] == "number"
+    assert types["apply_scale"] == "boolean"
+    assert types["steel"] == "choice"
+    assert types["ph"] == "number"  # float | None
+
+
 def test_every_model_is_json_serializable():
     for model in list_models():
         assert json.loads(json.dumps(model.describe()))["id"] == model.id

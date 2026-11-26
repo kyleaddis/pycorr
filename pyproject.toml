@@ -1,9 +1,9 @@
 # Workspace root: holds no package itself. Members:
 #   packages/pycorr  the corrosion-rate library (no runtime dependencies)
-#   apps/*           applications that use it (added as they are created)
+#   apps/web         the web app, which runs pycorr in the browser
 
 [tool.uv.workspace]
-members = ["packages/*"]
+members = ["packages/*", "apps/*"]
 
 [tool.uv.sources]
 pycorr = { workspace = true }
@@ -17,7 +17,7 @@ dev = [
 ]
 
 [tool.pytest.ini_options]
-testpaths = ["packages/pycorr/tests"]
+testpaths = ["packages/pycorr/tests", "apps/web/tests"]
 addopts = ["--import-mode=importlib"]
 
 [tool.ruff]
@@ -31,4 +31,4 @@ known-first-party = ["pycorr"]
 
 [tool.mypy]
 strict = true
-files = ["packages/pycorr/src"]
+files = ["packages/pycorr/src", "apps/web/py", "apps/web/build.py"]

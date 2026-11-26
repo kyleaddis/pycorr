@@ -1,0 +1,48 @@
+"""Checks that the static files, the bridge and the build agree with each other."""
+
+import json
+import re
+import zipfile
+from pathlib import Path
+
+WEB = Path(__file__).resolve().parents[1]
+SITE = WEB / "site"
+
+
+def test_pyodide_version_is_the_same_everywhere():
+    html = (SITE / "index.html").read_text()
+    js = (SITE / "app.js").read_text()
+    versions = set(re.findall(r"pyodide/v([\d.]+)/full/", html + js))
+    assert len(versions) == 1, versions
+
+
+def test_page_loads_its_script_and_styles():
+    html = (SITE / "index.html").read_text()
+    assert 'src="app.js"' in html and 'href="style.css"' in html
+
+
+def test_app_calls_only_functions_the_bridge_defines(bridge):
+    js = (SITE / "app.js").read_text()
+    called = set(re.findall(r"bridge\.(\w+)\(", js))
+    assert called == {"catalog", "run", "compare"}
+    assert all(callable(getattr(bridge, name)) for name in called)
+
+
+def test_every_element_the_script_uses_exists():
+    html = (SITE / "index.html").read_text()
+    js = (SITE / "app.js").read_text()
+    used = set(re.findall(r'\$\("([\w-]+)"\)', js))
+    defined = set(re.findall(r'id="([\w-]+)"', html))
+    assert used - defined == set()
+
+
+def test_build_writes_a_complete_site(build_script, tmp_path):
+    out = tmp_path / "dist"
+    wheel = build_script.build(out)
+    names = {p.name for p in out.iterdir()}
+    assert {"index.html", "app.js", "style.css", "bridge.py", "config.json", wheel.name} <= names
+    assert ".gitignore" not in names
+    assert json.loads((out / "config.json").read_text()) == {"wheel": wheel.name}
+    with zipfile.ZipFile(wheel) as archive:
+        assert "pycorr/__init__.py" in archive.namelist()
+        assert "pycorr/data/validation.toml" in archive.namelist()

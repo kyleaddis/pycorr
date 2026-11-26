@@ -1,0 +1,280 @@
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --text: #1c2430;
+  --muted: #5b6676;
+  --border: #d6dbe3;
+  --accent: #b4441b; /* rust */
+  --accent-text: #ffffff;
+  --error: #b3261e;
+  --warning-bg: #fff4dc;
+  --warning-border: #e0b24a;
+  --focus: #2b6cb0;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12161c;
+    --panel: #1b2129;
+    --text: #e6e9ee;
+    --muted: #9aa4b2;
+    --border: #2f3946;
+    --accent: #e0703f;
+    --accent-text: #12161c;
+    --error: #ff8a80;
+    --warning-bg: #3a2f14;
+    --warning-border: #8a6a1f;
+    --focus: #79a8e8;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+.site-header,
+main,
+.site-footer {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+.site-header {
+  padding-top: 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  color: var(--accent);
+}
+
+h2 {
+  margin: 0 0 16px;
+  font-size: 1.2rem;
+}
+
+h3 {
+  margin: 24px 0 8px;
+  font-size: 1rem;
+}
+
+.tagline,
+.muted,
+.meta,
+.hint,
+.site-footer {
+  color: var(--muted);
+}
+
+.tagline {
+  margin: 4px 0 24px;
+}
+
+.status {
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+}
+
+.status.error {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@media (max-width: 800px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.model-info {
+  margin: 8px 0 16px;
+  font-size: 0.9rem;
+}
+
+.model-info p {
+  margin: 4px 0;
+}
+
+.meta-label {
+  font-weight: 600;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 4px 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 8px;
+}
+
+.field-label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.optional {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.field.checkbox label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+}
+
+input[type="text"],
+select {
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+[aria-invalid] {
+  border-color: var(--error) !important;
+}
+
+.hint,
+.field-error {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+}
+
+.hint:empty {
+  display: none;
+}
+
+.field-error,
+.form-error {
+  color: var(--error);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+button {
+  padding: 10px 18px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--accent-text);
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button.secondary {
+  color: var(--accent);
+  background: transparent;
+}
+
+.rate {
+  margin: 0;
+}
+
+.rate-value {
+  font-size: 2.5rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.warnings {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+
+.warnings li {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  font-size: 0.9rem;
+  background: var(--warning-bg);
+  border-left: 4px solid var(--warning-border);
+  border-radius: 4px;
+}
+
+.details {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.details th,
+.details td {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.details td:nth-child(2) {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.details tr.skipped {
+  color: var(--muted);
+}
+
+.site-footer {
+  padding-top: 24px;
+  padding-bottom: 24px;
+  font-size: 0.85rem;
+}
+
+[hidden] {
+  display: none !important;
+}
