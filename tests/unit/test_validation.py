@@ -1,0 +1,64 @@
+from dataclasses import replace
+from pathlib import Path
+
+import pytest
+
+from pycorr.cli import main
+from pycorr.models import dewaard
+from pycorr.validation import coverage, load_cases, markdown_report, validate
+
+CHECKS = validate()
+
+
+JUDGED = [c for c in CHECKS if c.passed is not None]
+
+
+@pytest.mark.parametrize("check", JUDGED, ids=lambda c: f"{c.case.id}-{c.expectation.quantity}")
+def test_reproduces_published_value(check):
+    e = check.expectation
+    assert check.passed, f"{check.case.source}: printed {e.printed}, calculated {check.calculated}"
+
+
+def test_unjudged_comparisons_are_reported():
+    info = [c for c in CHECKS if c.passed is None]
+    assert info and all(c.case.kind == "measured" for c in info)
+    assert "| info |" in markdown_report(CHECKS)
+
+
+def test_cases_have_sources():
+    for case in load_cases():
+        assert case.source and case.locator and case.url.startswith("https://")
+        assert all(e.basis for e in case.expect)
+
+
+def test_coverage_does_not_overclaim():
+    status = coverage(CHECKS)
+    assert "from its authors" in status["dewaard-1991"]
+    assert status["dewaard-1995"].startswith("NOT VALIDATED: compared with measurements")
+    without_author = [c for c in CHECKS if c.case.kind != "author"]
+    assert "third-party" in coverage(without_author)["dewaard-1991"]
+    broken = [replace(c, calculated=0.0) for c in CHECKS]
+    assert coverage(broken)["dewaard-1991"].startswith("FAILS")
+
+
+def test_nomogram_detects_wrong_scale_sign(monkeypatch, capsys):
+    correct = dewaard._scale_factor
+
+    def wrong_sign(t, f, exponent=0.6):  # log F = 2400/T + n log f - 6.7
+        return correct(t, f, exponent) * f ** (2 * exponent)
+
+    monkeypatch.setattr(dewaard, "_scale_factor", wrong_sign)
+    failed = {c.expectation.quantity for c in validate() if c.passed is False}
+    assert failed == {"scale_factor", "rate_mm_per_year"}
+    assert main(["validate"]) == 1
+    assert "FAIL" in capsys.readouterr().out
+
+
+def test_cli_passes(capsys):
+    assert main(["validate"]) == 0
+    assert "NOT VALIDATED" in capsys.readouterr().out
+
+
+def test_report_is_current():
+    report = Path(__file__).parents[2] / "docs" / "VALIDATION.md"
+    assert report.read_text(encoding="utf-8") == markdown_report()
