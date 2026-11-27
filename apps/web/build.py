@@ -44,8 +44,16 @@ def build(out: Path = DIST) -> Path:
     return wheels[0]
 
 
+class _NoCacheHandler(SimpleHTTPRequestHandler):
+    """Makes the browser recheck every file, so a rebuild shows up on reload."""
+
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+
 def serve(directory: Path, port: int) -> None:
-    handler = functools.partial(SimpleHTTPRequestHandler, directory=str(directory))
+    handler = functools.partial(_NoCacheHandler, directory=str(directory))
     with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
         print(f"Serving {directory} at http://localhost:{port} (Ctrl+C to stop)")
         try:

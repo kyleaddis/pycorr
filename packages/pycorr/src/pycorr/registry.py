@@ -4,12 +4,12 @@ from __future__ import annotations
 
 import importlib
 import pkgutil
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from importlib.metadata import entry_points
 from typing import Any, TypeVar
 
-from pycorr.core import CorrosionModel, CorrosionResult, InputError
+from pycorr.core import CorrosionModel, CorrosionResult, InputError, Polarization
 
 ENTRY_POINT_GROUP = "pycorr.models"
 
@@ -66,6 +66,16 @@ def get_model(model_id: str) -> CorrosionModel:
 def predict(model_id: str, **inputs: Any) -> CorrosionResult:
     """Run one model."""
     return get_model(model_id).predict(**inputs)
+
+
+def polarization(
+    model_id: str, potentials: Sequence[float] | None = None, **inputs: Any
+) -> Polarization:
+    """Each electrode reaction's current against potential, for models that have them.
+
+    Raises NotImplementedError for models without electrode kinetics.
+    """
+    return get_model(model_id).polarization(potentials, **inputs)
 
 
 @dataclass(frozen=True)

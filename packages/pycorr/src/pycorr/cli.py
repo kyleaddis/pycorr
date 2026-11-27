@@ -60,7 +60,7 @@ def _validate(as_markdown: bool) -> int:
     else:
         for c in checks:
             print(
-                f"{c.label}  {c.case.id}: {c.expectation.quantity} "
+                f"{c.label}  {c.case.id}: {c.expectation.name} "
                 f"printed {c.expectation.printed:.6g}, calculated {c.calculated:.6g} "
                 f"({c.difference_text}) [{c.case.kind}]"
             )

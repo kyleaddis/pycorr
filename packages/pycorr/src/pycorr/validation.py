@@ -10,7 +10,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any
 
-from pycorr.registry import list_models, predict
+from pycorr.registry import list_models, polarization, predict
 
 KINDS = ("author", "worked-example", "independent", "measured")
 # Kinds that show a model agrees with its authors or with reality. The others
@@ -25,6 +25,15 @@ class Expectation:
     basis: str
     low: float | None = None
     high: float | None = None
+    # A point on a polarization curve: the current at this potential (V vs SHE).
+    potential_v: float | None = None
+
+    @property
+    def name(self) -> str:
+        """The quantity, with the potential for a point on a polarization curve."""
+        if self.potential_v is None:
+            return self.quantity
+        return f"{self.quantity} at {self.potential_v:+.4g} V"
 
     @property
     def judged(self) -> bool:
@@ -106,9 +115,32 @@ def validate(cases: Sequence[Case] | None = None) -> list[Check]:
     for case in load_cases() if cases is None else cases:
         result = predict(case.model, **case.inputs)
         values = {**result.components, "rate_mm_per_year": result.rate_mm_per_year}
-        if unknown := [e.quantity for e in case.expect if e.quantity not in values]:
+        points = [e for e in case.expect if e.potential_v is not None]
+        curves: dict[str, list[float]] = {}
+        if points:
+            potentials = [e.potential_v for e in points if e.potential_v is not None]
+            sweep = polarization(case.model, potentials, **case.inputs)
+            if sweep.reference_electrode != "SHE":
+                electrode = sweep.reference_electrode
+                raise ValueError(f"{case.id}: potentials are vs SHE, not {electrode}")
+            curves = {
+                **{k: list(v) for k, v in sweep.cathodic.items()},
+                **{k: list(v) for k, v in sweep.anodic.items()},
+                "total_cathodic_a_m2": list(sweep.total_cathodic),
+                "total_anodic_a_m2": list(sweep.total_anodic),
+            }
+        unknown = [
+            e.quantity
+            for e in case.expect
+            if e.quantity not in (values if e.potential_v is None else curves)
+        ]
+        if unknown:
             raise ValueError(f"{case.id}: {case.model} has no result named {', '.join(unknown)}")
-        checks.extend(Check(case, e, values[e.quantity]) for e in case.expect)
+        for e in case.expect:
+            if e.potential_v is None:
+                checks.append(Check(case, e, values[e.quantity]))
+            else:
+                checks.append(Check(case, e, curves[e.quantity][points.index(e)]))
     return checks
 
 
@@ -168,7 +200,7 @@ def markdown_report(checks: Sequence[Check] | None = None, path: Path | None = N
         accepted = f"{e.low:.8g} to {e.high:.8g}" if e.judged else "n/a"
         result = "**FAIL**" if c.passed is False else c.label
         lines.append(
-            f"| {c.case.id} | {c.case.kind} | {e.quantity} | {e.printed:.8g} "
+            f"| {c.case.id} | {c.case.kind} | {e.name} | {e.printed:.8g} "
             f"| {c.calculated:.8g} | {c.difference_text} | {accepted} | {result} |"
         )
     lines += ["", "## Sources", ""]
@@ -183,7 +215,7 @@ def markdown_report(checks: Sequence[Check] | None = None, path: Path | None = N
             "",
             f"Model `{first.model}` with `{inputs}`.",
             "",
-            *(f"- {c.expectation.quantity}: {c.expectation.basis}" for c in group),
+            *(f"- {c.expectation.name}: {c.expectation.basis}" for c in group),
             "",
         ]
     lines += ["## Gaps", ""]

@@ -235,3 +235,13 @@ def test_norsok_fugacity_is_limited_too():
     inputs = {"temperature_c": 60, "ph": 5.0, "wall_shear_stress_pa": 10}
     with pytest.raises(InputError):
         predict("norsok-m506", **inputs, co2_fugacity_bar=1001)
+
+
+def test_polarization_is_optional_and_described():
+    from pycorr import polarization
+
+    described = {m.id: m.describe()["polarization"] for m in list_models()}
+    assert described["freecorp"] is True
+    assert described["dewaard-1991"] is False
+    with pytest.raises(NotImplementedError, match="dewaard-1991 has no polarization curves"):
+        polarization("dewaard-1991", **BASE)
