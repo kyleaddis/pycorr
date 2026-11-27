@@ -4,8 +4,8 @@ from __future__ import annotations
 
 import math
 from abc import ABC, abstractmethod
-from collections.abc import Mapping
-from dataclasses import MISSING, asdict, dataclass, field, fields
+from collections.abc import Mapping, Sequence
+from dataclasses import MISSING, asdict, dataclass, field, fields, replace
 from types import UnionType
 from typing import Any, ClassVar, Union, get_args, get_origin, get_type_hints
 
@@ -89,6 +89,51 @@ class Rate:
     warnings: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True)
+class Polarization:
+    """Current density of each electrode reaction against potential (an Evans diagram).
+
+    Every current is a magnitude in A/m² (never negative), at each of
+    ``potentials_v``. Names end in ``_a_m2``, like a result's components.
+    """
+
+    potentials_v: tuple[float, ...]
+    cathodic: Mapping[str, tuple[float, ...]]
+    anodic: Mapping[str, tuple[float, ...]]
+    corrosion_potential_v: float
+    corrosion_current_a_m2: float
+    reference_electrode: str = "SHE"
+    warnings: tuple[str, ...] = ()
+
+    @property
+    def total_cathodic(self) -> tuple[float, ...]:
+        return tuple(map(sum, zip(*self.cathodic.values(), strict=True)))
+
+    @property
+    def total_anodic(self) -> tuple[float, ...]:
+        return tuple(map(sum, zip(*self.anodic.values(), strict=True)))
+
+    @property
+    def net(self) -> tuple[float, ...]:
+        """Anodic minus cathodic: what a potentiodynamic sweep measures (signed)."""
+        return tuple(a - c for a, c in zip(self.total_anodic, self.total_cathodic, strict=True))
+
+    def to_dict(self) -> dict[str, Any]:
+        """JSON-serializable form, with the totals and the net current."""
+        return {
+            "potentials_v": list(self.potentials_v),
+            "cathodic": {k: list(v) for k, v in self.cathodic.items()},
+            "anodic": {k: list(v) for k, v in self.anodic.items()},
+            "total_cathodic_a_m2": list(self.total_cathodic),
+            "total_anodic_a_m2": list(self.total_anodic),
+            "net_a_m2": list(self.net),
+            "corrosion_potential_v": self.corrosion_potential_v,
+            "corrosion_current_a_m2": self.corrosion_current_a_m2,
+            "reference_electrode": self.reference_electrode,
+            "warnings": list(self.warnings),
+        }
+
+
 class CorrosionModel(ABC):
     """Base class for all models. See "Adding a model" in the README."""
 
@@ -115,6 +160,32 @@ class CorrosionModel(ABC):
             warnings=(*warnings, *rate.warnings),
         )
 
+    def polarization_curves(self, inputs: Any, potentials: Sequence[float] | None) -> Polarization:
+        """Override in models built from electrode kinetics; see ``polarization``.
+
+        ``potentials`` (V vs the model's reference electrode) may be None, for
+        the model's own range around the corrosion potential.
+        """
+        raise NotImplementedError(f"{self.id} has no polarization curves")
+
+    @classmethod
+    def has_polarization(cls) -> bool:
+        return cls.polarization_curves is not CorrosionModel.polarization_curves
+
+    def polarization(
+        self, potentials: Sequence[float] | None = None, **inputs: Any
+    ) -> Polarization:
+        """Validate inputs and return each reaction's current against potential."""
+        if not self.has_polarization():
+            raise NotImplementedError(f"{self.id} has no polarization curves")
+        if potentials is not None:
+            potentials = [float(e) for e in potentials]
+            if not potentials or not all(math.isfinite(e) for e in potentials):
+                raise InputError({"potentials": "must be one or more finite numbers"})
+        values, warnings = self._validate(inputs)
+        curves = self.polarization_curves(self.Inputs(**values), potentials)
+        return replace(curves, warnings=(*warnings, *curves.warnings))
+
     @classmethod
     def input_names(cls) -> set[str]:
         return {f.name for f in fields(cls.Inputs)}
@@ -128,6 +199,7 @@ class CorrosionModel(ABC):
         """JSON-serializable description, enough to render an input form.
 
         Each input has a ``type``: "number", "boolean" or "choice".
+        ``polarization`` says whether the model can give polarization curves.
         """
         hints = get_type_hints(cls.Inputs)
 
@@ -141,6 +213,7 @@ class CorrosionModel(ABC):
             "name": cls.name,
             "description": cls.description,
             "reference": cls.reference,
+            "polarization": cls.has_polarization(),
             "inputs": [
                 {
                     "name": f.name,

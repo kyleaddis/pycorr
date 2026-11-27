@@ -6,7 +6,7 @@
     <title>pycorr: corrosion rates</title>
     <meta
       name="description"
-      content="Predict CO2 corrosion rates of carbon steel with the De Waard and NORSOK M-506 models, in your browser."
+      content="Predict CO2 corrosion rates of carbon steel with the De Waard, NORSOK M-506 and FREECORP models, in your browser."
     />
     <link
       rel="icon"
@@ -30,7 +30,13 @@
     <main>
       <p id="status" class="status" role="status" aria-live="polite">Loading Python…</p>
 
-      <div id="app" class="layout" hidden>
+      <div id="app" hidden>
+      <div class="tabs" role="tablist" aria-label="Mode">
+        <button type="button" role="tab" id="tab-simple" aria-controls="view-simple" aria-selected="true">Simple</button>
+        <button type="button" role="tab" id="tab-advanced" aria-controls="view-advanced" aria-selected="false" tabindex="-1">Advanced</button>
+      </div>
+
+      <div id="view-simple" class="layout" role="tabpanel" aria-labelledby="tab-simple">
         <section class="panel" aria-labelledby="inputs-heading">
           <h2 id="inputs-heading">Model and conditions</h2>
 
@@ -51,6 +57,10 @@
             <div class="actions">
               <button type="submit">Calculate</button>
               <button type="button" id="compare" class="secondary">Compare all models</button>
+            </div>
+            <div class="form-tools">
+              <button type="button" id="standard" class="link">Standard conditions</button>
+              <button type="button" id="clear" class="link">Clear</button>
             </div>
           </form>
         </section>
@@ -81,6 +91,74 @@
             <p class="muted">Each model uses only the inputs it takes, from any model's form.</p>
           </div>
         </section>
+      </div>
+
+      <div id="view-advanced" class="layout layout-advanced" role="tabpanel" aria-labelledby="tab-advanced" hidden>
+        <section class="panel" aria-labelledby="adv-inputs-heading">
+          <h2 id="adv-inputs-heading">Polarization curves</h2>
+          <p class="muted">
+            The current of each electrode reaction against potential, as in an Evans diagram. Only models built
+            from electrode kinetics have them.
+          </p>
+
+          <label class="field" for="adv-model">
+            <span class="field-label">Model</span>
+            <select id="adv-model"></select>
+          </label>
+
+          <div class="model-info">
+            <p id="adv-model-description"></p>
+            <p class="meta"><span class="meta-label">Reference:</span> <span id="adv-model-reference"></span></p>
+            <p class="meta"><span class="meta-label">Validation:</span> <span id="adv-model-validation"></span></p>
+          </div>
+
+          <form id="adv-inputs" novalidate>
+            <div id="adv-fields" class="fields"></div>
+            <p id="adv-form-error" class="form-error" role="alert" hidden></p>
+            <div class="actions">
+              <button type="submit">Plot curves</button>
+            </div>
+            <div class="form-tools">
+              <button type="button" id="adv-standard" class="link">Standard conditions</button>
+              <button type="button" id="adv-clear" class="link">Clear</button>
+            </div>
+          </form>
+        </section>
+
+        <section class="panel" aria-labelledby="adv-results-heading" aria-live="polite">
+          <h2 id="adv-results-heading">Curves</h2>
+          <p id="adv-empty" class="muted">Enter the conditions and press Plot curves.</p>
+
+          <div id="adv-result" hidden>
+            <dl class="summary">
+              <div><dt>Corrosion potential</dt><dd><span id="adv-ecorr"></span> V vs SHE</dd></div>
+              <div><dt>Corrosion current</dt><dd><span id="adv-icorr"></span> A/m²</dd></div>
+              <div><dt>Corrosion rate</dt><dd><span id="adv-rate"></span> mm/year</dd></div>
+            </dl>
+            <ul id="adv-warnings" class="warnings"></ul>
+            <ul id="adv-legend" class="legend" aria-label="Legend"></ul>
+            <div id="adv-chart" class="chart">
+              <div id="adv-tooltip" class="tooltip" hidden></div>
+            </div>
+            <p class="muted chart-note">
+              Point at the chart, or focus it and use the arrow keys, to read every current at one potential.
+              Dashed lines are single reactions; the net line is anodic minus cathodic, as a potentiostat measures.
+            </p>
+            <div class="actions">
+              <button type="button" id="adv-download" class="secondary">Download CSV</button>
+            </div>
+            <details class="values">
+              <summary>Table of values</summary>
+              <div class="table-scroll">
+                <table class="details">
+                  <thead id="adv-table-head"></thead>
+                  <tbody id="adv-table-rows"></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </section>
+      </div>
       </div>
     </main>
 

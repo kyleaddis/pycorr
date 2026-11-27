@@ -10,6 +10,12 @@
   --warning-bg: #fff4dc;
   --warning-border: #e0b24a;
   --focus: #2b6cb0;
+  /* Chart reaction colours: a validated categorical order (blue, orange, aqua, yellow). */
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --series-3: #1baf7a;
+  --series-4: #eda100;
+  --grid: #e6e9ee;
   color-scheme: light dark;
 }
 
@@ -26,6 +32,11 @@
     --warning-bg: #3a2f14;
     --warning-border: #8a6a1f;
     --focus: #79a8e8;
+    --series-1: #3987e5;
+    --series-2: #d95926;
+    --series-3: #199e70;
+    --series-4: #c98500;
+    --grid: #262e38;
   }
 }
 
@@ -97,6 +108,10 @@ h3 {
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
   gap: 24px;
   align-items: start;
+}
+
+.layout-advanced {
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.35fr);
 }
 
 @media (max-width: 800px) {
@@ -216,6 +231,26 @@ button {
   cursor: pointer;
 }
 
+.form-tools {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+button.link {
+  padding: 4px 0;
+  font-weight: 500;
+  color: var(--muted);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+button.link:hover {
+  color: var(--text);
+}
+
 button.secondary {
   color: var(--accent);
   background: transparent;
@@ -273,6 +308,177 @@ button.secondary {
   padding-top: 24px;
   padding-bottom: 24px;
   font-size: 0.85rem;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs [role="tab"] {
+  padding: 8px 16px;
+  color: var(--muted);
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 6px 6px 0 0;
+}
+
+.tabs [role="tab"][aria-selected="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+}
+
+.summary dt {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.summary dd {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 0;
+  margin: 16px 0 8px;
+  list-style: none;
+  font-size: 0.85rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.line-key {
+  flex: none;
+}
+
+.chart {
+  position: relative;
+  width: 100%;
+}
+
+.chart svg {
+  display: block;
+  font: 12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  touch-action: pan-y;
+}
+
+.chart svg:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.chart .grid line {
+  stroke: var(--grid);
+  stroke-width: 1;
+}
+
+.chart .frame {
+  fill: none;
+  stroke: var(--border);
+}
+
+.chart .tick {
+  fill: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chart .axis-title,
+.chart .point-label {
+  fill: var(--text);
+}
+
+.chart .point-label {
+  font-weight: 600;
+}
+
+.chart .corrosion-point {
+  fill: var(--accent);
+  stroke: var(--panel);
+  stroke-width: 2;
+}
+
+.chart .hairline {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.tooltip {
+  position: absolute;
+  z-index: 1;
+  min-width: 180px;
+  padding: 8px 10px;
+  font-size: 0.8rem;
+  pointer-events: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.15);
+}
+
+.tooltip p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0;
+  white-space: nowrap;
+  color: var(--muted);
+}
+
+.tooltip strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.tooltip .tooltip-title {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.chart-note {
+  font-size: 0.85rem;
+}
+
+.values summary {
+  margin-top: 16px;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.table-scroll {
+  max-height: 420px;
+  overflow: auto;
+  margin-top: 8px;
+}
+
+.table-scroll th[scope="col"] {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+}
+
+.table-scroll td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 [hidden] {

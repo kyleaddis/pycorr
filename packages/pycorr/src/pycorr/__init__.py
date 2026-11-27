@@ -1,12 +1,13 @@
 """pycorr: corrosion-rate prediction with pluggable models."""
 
-from pycorr.core import CorrosionModel, CorrosionResult, InputError, param
+from pycorr.core import CorrosionModel, CorrosionResult, InputError, Polarization, param
 from pycorr.registry import (
     Comparison,
     UnknownModelError,
     compare,
     get_model,
     list_models,
+    polarization,
     predict,
     register,
 )
@@ -22,7 +23,9 @@ __all__ = [
     "compare",
     "get_model",
     "list_models",
+    "Polarization",
     "param",
+    "polarization",
     "predict",
     "register",
 ]

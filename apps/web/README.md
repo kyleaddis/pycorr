@@ -18,7 +18,7 @@ Then deploy the contents of `apps/web/dist/`.
 | `site/index.html` | The page. Loads Pyodide (pinned version, with an integrity hash) from the jsdelivr CDN. |
 | `site/app.js` | Plain JavaScript. Builds each model's form from `describe()`, so new models appear with no changes here. |
 | `site/style.css` | Responsive, with light and dark themes. |
-| `py/bridge.py` | The only Python the page calls: `catalog()`, `run()` and `compare()`, JSON text in and out. |
+| `py/bridge.py` | The only Python the page calls: `catalog()`, `run()`, `compare()` and `polarization()`, JSON text in and out. |
 | `build.py` | Builds the pycorr wheel and copies everything into `dist/`, with a `config.json` naming the wheel. |
 | `tests/` | Tests for the bridge, the build, and that the page, script and bridge agree. |
 
@@ -29,10 +29,25 @@ after that), installs the pycorr wheel from the site itself, and loads
 Features:
 - one form per model, with limits and recommended ranges shown as hints and
   errors shown next to the field;
+- the fields start with a set of standard conditions (`STANDARD_CONDITIONS` in
+  `py/bridge.py`) that every model runs on without warnings, so **Calculate**
+  works straight away; **Clear** empties every field and **Standard
+  conditions** puts them back. A test fails if a new model needs an input the
+  standard conditions don't give;
 - the result, its intermediate values and any warnings;
 - **Compare all models** with the values entered so far;
 - shareable links: the URL after a calculation (`#model=...&temperature_c=...`)
   reproduces it.
+
+Two tabs:
+- **Simple**: any model's rate, or every model compared.
+- **Advanced**: polarization curves for models built from electrode kinetics
+  (those whose `describe()` has `"polarization": true`; now FREECORP). It draws
+  each reaction's current against potential as a hand-made SVG chart, with the
+  total cathodic and net currents, the corrosion point, a hover or arrow-key
+  readout, a table of values and a CSV download. The sweep range is optional;
+  by default it runs from 0.7 V below to 0.3 V above the corrosion potential.
+  Its links start with `#mode=advanced`.
 
 ## Updating Pyodide
 

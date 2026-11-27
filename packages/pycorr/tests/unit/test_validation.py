@@ -13,7 +13,7 @@ CHECKS = validate()
 JUDGED = [c for c in CHECKS if c.passed is not None]
 
 
-@pytest.mark.parametrize("check", JUDGED, ids=lambda c: f"{c.case.id}-{c.expectation.quantity}")
+@pytest.mark.parametrize("check", JUDGED, ids=lambda c: f"{c.case.id}-{c.expectation.name}")
 def test_reproduces_published_value(check):
     e = check.expectation
     assert check.passed, f"{check.case.source}: printed {e.printed}, calculated {check.calculated}"
@@ -21,7 +21,10 @@ def test_reproduces_published_value(check):
 
 def test_unjudged_comparisons_are_reported():
     info = [c for c in CHECKS if c.passed is None]
-    assert info and all(c.case.kind == "measured" for c in info)
+    assert info
+    # Calculations are judged unless an input is unknown, which the basis must say.
+    for c in info:
+        assert c.case.kind == "measured" or "not judged" in c.expectation.basis
     assert "| info |" in markdown_report(CHECKS)
 
 

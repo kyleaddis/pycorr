@@ -24,7 +24,7 @@ def test_page_loads_its_script_and_styles():
 def test_app_calls_only_functions_the_bridge_defines(bridge):
     js = (SITE / "app.js").read_text()
     called = set(re.findall(r"bridge\.(\w+)\(", js))
-    assert called == {"catalog", "run", "compare"}
+    assert called == {"catalog", "run", "compare", "polarization"}
     assert all(callable(getattr(bridge, name)) for name in called)
 
 
