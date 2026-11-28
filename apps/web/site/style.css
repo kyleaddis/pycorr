@@ -483,6 +483,56 @@ button.secondary {
   white-space: nowrap;
 }
 
+a {
+  color: var(--focus);
+  text-underline-offset: 2px;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.site-footer a {
+  color: inherit;
+}
+
+/* ---------- sources page ---------- */
+
+.home-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sources-page {
+  display: grid;
+  gap: 24px;
+  max-width: 820px;
+}
+
+.sources-page > p {
+  margin: 0;
+}
+
+.sources {
+  margin: 0;
+  padding-left: 1.4em;
+  display: grid;
+  gap: 14px;
+}
+
+.sources a {
+  overflow-wrap: anywhere;
+}
+
+.source-use {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
 [hidden] {
   display: none !important;
 }
