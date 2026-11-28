@@ -46,7 +46,11 @@ async function start() {
 
     setStatus("Loading pycorr…");
     const config = await fetchJSON("config.json");
-    await pyodide.loadPackage(new URL(config.wheel, location.href).href);
+    // The wheel's name stays the same between deploys, so fetch it ourselves,
+    // checking for a newer copy, rather than let the browser reuse an old one.
+    const wheel = await fetch(config.wheel, { cache: "no-cache" });
+    if (!wheel.ok) throw new Error(`${config.wheel}: HTTP ${wheel.status}`);
+    pyodide.unpackArchive(await wheel.arrayBuffer(), "wheel");
     pyodide.FS.writeFile("/home/pyodide/bridge.py", await fetchText("bridge.py"));
     const bridge = pyodide.pyimport("bridge");
     api = {
@@ -70,8 +74,10 @@ async function start() {
   }
 }
 
+// "no-cache" still uses the browser's copy, but only after the server confirms
+// it is current, so a new deploy is never mixed with old files.
 async function fetchText(path) {
-  const response = await fetch(path);
+  const response = await fetch(path, { cache: "no-cache" });
   if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
   return response.text();
 }

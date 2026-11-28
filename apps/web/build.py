@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import functools
+import hashlib
 import json
 import shutil
 import subprocess
@@ -41,7 +42,26 @@ def build(out: Path = DIST) -> Path:
         shutil.copy2(source, out / source.name)
     shutil.copy2(HERE / "py" / "bridge.py", out / "bridge.py")
     (out / "config.json").write_text(json.dumps({"wheel": wheels[0].name}) + "\n")
+    _version_assets(out)
     return wheels[0]
+
+
+# Files the pages load by a fixed name. Hosts such as GitHub Pages let browsers
+# reuse them for minutes, so after a deploy a page could get the old styles or
+# script. A hash of the content in the URL makes every change a new URL.
+VERSIONED = ("style.css", "app.js")
+
+
+def _version_assets(out: Path) -> None:
+    stamps = {
+        name: hashlib.sha256((out / name).read_bytes()).hexdigest()[:10] for name in VERSIONED
+    }
+    for page in out.glob("*.html"):
+        html = page.read_text()
+        for name, stamp in stamps.items():
+            html = html.replace(f'href="{name}"', f'href="{name}?v={stamp}"')
+            html = html.replace(f'src="{name}"', f'src="{name}?v={stamp}"')
+        page.write_text(html)
 
 
 class _NoCacheHandler(SimpleHTTPRequestHandler):
