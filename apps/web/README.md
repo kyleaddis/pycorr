@@ -9,7 +9,8 @@ uv run apps/web/build.py --serve   # build into apps/web/dist and serve on http:
 uv run apps/web/build.py           # build only
 ```
 
-Then deploy the contents of `apps/web/dist/`.
+Then deploy the contents of `apps/web/dist/`. Every push to `main` does this
+for GitHub Pages (`.github/workflows/pages.yml`), after the web app's tests pass.
 
 ## How it works
 
