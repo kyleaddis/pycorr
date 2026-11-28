@@ -8,7 +8,7 @@ corrosion of carbon steel, and is built so new models are easy to add.
 | `dewaard-1991` | De Waard, Lotz & Milliams (1991) |
 | `dewaard-1995` | De Waard, Lotz & Dugstad (1995) |
 | `norsok-m506` | NORSOK M-506 Rev. 2 (2005) |
-| `freecorp` | FREECORP 2.0 (Ohio University ICMT, 2018), steady-state CO2 model |
+| `freecorp` | FREECORP 2.0 (Ohio University ICMT, 2018), steady-state CO2 and H2S model |
 
 Pure Python (3.11+), no runtime dependencies.
 
@@ -119,7 +119,7 @@ cases.
 | dewaard-1991 | Implemented from the paper (Corrosion 47(12), 1991). Reproduces the paper's nomogram examples and scaling temperature, and its once-through pH factors to within 4% |
 | dewaard-1995 | Implemented from the paper (CORROSION/95 no. 128), including its steel-composition options. Compared with six measured rates from the paper's Figure 6 (shown, not judged); no worked examples exist to reproduce |
 | norsok-m506 | Matches NeqSim's implementation to 1e-12 at every table temperature. The standard itself has not been consulted; the coefficients agree with three other open implementations and pass a continuity check |
-| freecorp | Implemented from the FREECORP 2.0 manual (CO2 only, no H2S, acetic acid or scale). Reproduces the manual's limiting currents and corrosion potentials (Figures 11-12) to within 3% and 4 mV, and its H+ reduction and iron dissolution lines to within 15%. Its H2CO3 reduction line is 20-33% below the figures' and its water reduction line 4-5 times below, although it uses the manual's printed equations and constants (shown, not judged). Its rates at 60 °C are 10-16% below the manual's Figure 13 curve, and like FREECORP 2.0 it falls well short of the measured rates there (shown, not judged) |
+| freecorp | Implemented from the FREECORP 2.0 manual (CO2 and H2S; no acetic acid, and no iron carbonate or iron sulfide layers). Reproduces the manual's limiting currents and corrosion potentials (Figures 11-12) to within 3% and 4 mV, and its H+ reduction and iron dissolution lines to within 15%. Its H2CO3 reduction line is 20-33% below the figures' and its water reduction line 4-5 times below, although it uses the manual's printed equations and constants (shown, not judged). Its rates at 60 °C are 10-16% below the manual's Figure 13 curve, and like FREECORP 2.0 it falls well short of the measured rates there (shown, not judged). With H2S: matches the manual's H2S solubility (Table 5) and its Figure 15 rates at 0.1 and 1 mbar H2S within 4%; 9-32% above at 10-100 mbar and about 30% below Figure 33 (H2S in CO2), shown, not judged |
 
 Each equation in `src/pycorr/models/dewaard.py` is labelled with its number in
 the paper. See [docs/VALIDATION.md](docs/VALIDATION.md) for the details and
@@ -147,8 +147,10 @@ from the repository root.
 
 Not implemented: the 1975 and 1993 models, the 1991 condensation, oil and glycol
 factors, activity corrections for brines (FREECORP takes ionic strength in its
-equilibrium constants only), and FREECORP's H2S, acetic acid and transient
-scale models.
+equilibrium constants only), and FREECORP's acetic acid and transient scale
+models (iron carbonate and iron sulfide layers). With H2S, FREECORP's
+steady-state rate is for a clean surface and can be far above long-term rates.
+The other models are for CO2 only and take no H2S input.
 
 ## License
 

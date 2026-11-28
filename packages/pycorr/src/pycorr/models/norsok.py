@@ -99,13 +99,12 @@ class NorsokM506(CorrosionModel):
     id = "norsok-m506"
     name = "NORSOK M-506 (Rev. 2, 2005)"
     description = (
-        "Empirical CO2 corrosion rate of water-wet carbon steel from IFE flow-loop data, "
-        "as a function of temperature, CO2 fugacity, in-situ pH and wall shear stress. "
-        "Not for H2S above 0.5 bar or pCO2/pH2S below 20."
+        "An empirical CO2 corrosion rate for water-wet carbon steel, fitted to IFE flow-loop "
+        "data. It depends on temperature, CO2 fugacity, in-situ pH and wall shear stress. "
+        "Not valid above 0.5 bar of H2S, or when pCO2/pH2S is below 20."
     )
     reference = (
-        "NORSOK M-506 Rev. 2 (2005), section 5.2, Eqs 1-3 and Tables 1-2; "
-        "coefficients as implemented in NeqSim (Equinor, Apache-2.0)"
+        "NORSOK M-506 Rev. 2 (2005); coefficients as implemented in NeqSim (Equinor, Apache-2.0)"
     )
 
     @dataclass(frozen=True)
@@ -122,7 +121,7 @@ class NorsokM506(CorrosionModel):
             "CO2 in gas", "mol%", default=None, above=0, maximum=100
         )
         co2_fugacity_bar: float | None = param(
-            "CO2 fugacity (overrides pressure and CO2 %)",
+            "CO2 fugacity (if given, used instead of total pressure and CO2 content)",
             "bar",
             default=None,
             above=0,
@@ -134,12 +133,17 @@ class NorsokM506(CorrosionModel):
         warnings = []
         if fugacity is not None:
             ignored = [
-                n for n in ("pressure_bar", "co2_mol_percent") if getattr(inputs, n) is not None
+                label
+                for name, label in (
+                    ("pressure_bar", "total pressure"),
+                    ("co2_mol_percent", "CO2 content"),
+                )
+                if getattr(inputs, name) is not None
             ]
             if ignored:
                 warnings.append(
-                    f"co2_fugacity_bar was given, so {' and '.join(ignored)} "
-                    "did not set the CO2 level"
+                    f"CO2 fugacity was given, so {' and '.join(ignored)} "
+                    f"{'were' if len(ignored) > 1 else 'was'} ignored"
                 )
         if fugacity is None:
             if inputs.pressure_bar is None or inputs.co2_mol_percent is None:
@@ -149,14 +153,15 @@ class NorsokM506(CorrosionModel):
                     if getattr(inputs, name) is None
                 ]
                 raise InputError(
-                    {name: "required unless co2_fugacity_bar is given" for name in missing}
+                    {name: "required unless CO2 fugacity is given" for name in missing}
                 )
             fugacity = co2_fugacity(
                 inputs.temperature_c, inputs.pressure_bar, inputs.co2_mol_percent
             )
         if not 0.1 <= fugacity <= 10:
             warnings.append(
-                f"CO2 fugacity {fugacity:.3g} bar is outside the standard's range of 0.1 to 10 bar"
+                f"CO2 fugacity of {fugacity:.3g} bar is outside the standard's range "
+                "of 0.1 to 10 bar"
             )
         # Eq 1 shear term; not used at 5 °C (Eq 3).
         shear = (inputs.wall_shear_stress_pa / 19) ** (0.146 + 0.0324 * math.log10(fugacity))

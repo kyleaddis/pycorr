@@ -81,9 +81,43 @@ def compare(inputs_json: str) -> str:
         {
             "ok": True,
             "results": {k: v.to_dict() for k, v in comparison.results.items()},
-            "skipped": comparison.skipped,
+            "skipped": {
+                model_id: _skip_reason(model_id, inputs) for model_id in comparison.skipped
+            },
         }
     )
+
+
+def _short_label(model: Any, name: str) -> str:
+    """An input's label without its explanation, for use mid-sentence."""
+    spec = next(i for i in model.describe()["inputs"] if i["name"] == name)
+    label: str = spec["label"].split(" (")[0]
+    # Lower-case ordinary words ("Liquid velocity"), not formulas ("CO2 in gas").
+    return label[0].lower() + label[1:] if label[1:2].islower() else label
+
+
+def _skip_reason(model_id: str, inputs: dict[str, Any]) -> str:
+    """Why ``compare`` could not run a model, in words rather than input names."""
+    model = pycorr.get_model(model_id)
+    accepted = {k: v for k, v in inputs.items() if k in model.input_names()}
+    try:
+        model.predict(**accepted)
+    except pycorr.InputError as error:
+        missing = [
+            _short_label(model, name)
+            for name, problem in error.errors.items()
+            if problem.startswith("required")
+        ]
+        other = [
+            f"{_short_label(model, name)} {problem}"
+            for name, problem in error.errors.items()
+            if not problem.startswith("required")
+        ]
+        parts = [f"needs {' and '.join(missing)}"] if missing else []
+        return "Not run: " + "; ".join(parts + other)
+    except ArithmeticError as error:
+        return f"Not run: {error}"
+    return "Not run"
 
 
 SWEEP_POINTS = 201
@@ -111,7 +145,7 @@ def polarization(model_id: str, inputs_json: str, sweep_json: str) -> str:
         else:
             ends[name] = float(value)
     if not errors and ends.get("low_v", -math.inf) >= ends.get("high_v", math.inf):
-        errors["high_v"] = "must be more than the lowest potential"
+        errors["high_v"] = "must be higher than the lowest potential"
     try:
         if errors:
             raise pycorr.InputError(errors)
@@ -121,7 +155,7 @@ def polarization(model_id: str, inputs_json: str, sweep_json: str) -> str:
             high = ends.get("high_v", curves.potentials_v[-1])
             if low >= high:
                 which = "low_v" if "low_v" in ends else "high_v"
-                raise pycorr.InputError({which: "leaves no range around the default end"})
+                raise pycorr.InputError({which: "is past the default for the other end; set both"})
             step = (high - low) / (SWEEP_POINTS - 1)
             potentials = [low + k * step for k in range(SWEEP_POINTS)]
             curves = pycorr.polarization(model_id, potentials, **inputs)

@@ -49,22 +49,23 @@ class DeWaard1991(CorrosionModel):
     id = "dewaard-1991"
     name = "De Waard-Lotz-Milliams (1991)"
     description = (
-        "Worst-case CO2 corrosion rate of carbon steel in water saturated with corrosion "
-        "product, corrected for fugacity, protective scale and pH. No flow dependence."
+        "A worst-case CO2 corrosion rate for carbon steel in water saturated with corrosion "
+        "products, corrected for fugacity, protective scale and pH. It does not account for "
+        "flow."
     )
     reference = DWLM_1991
 
     @dataclass(frozen=True)
     class Inputs(CO2Inputs):
         ph: float | None = param(
-            "Actual pH (default: water saturated with FeCO3/Fe3O4, so no correction)",
+            "pH (leave blank to assume water saturated with FeCO3/Fe3O4, so no correction)",
             default=None,
             minimum=0,
             maximum=14,
         )
         apply_scale: bool = param(
-            "Apply protective scale factor (the paper says not to with formation water "
-            "or gas velocity above 20 m/s)",
+            "Apply the protective scale factor (the paper advises against it for formation "
+            "water, or for gas velocities above 20 m/s)",
             default=True,
         )
 
@@ -84,14 +85,14 @@ class DeWaard1991(CorrosionModel):
             ph_factor = 1.0
         elif scale < 1:
             ph_factor = 1.0  # p. 984: FpH is set to 1 when Fscale < 1
-            warnings.append("pH correction is not applied under protective scale (p. 984)")
+            warnings.append("The pH correction is not applied under protective scale")
         elif inputs.ph < saturation_ph:
             ph_factor = 10 ** (0.32 * (saturation_ph - inputs.ph))  # Eq 9
         else:
             ph_factor = 10 ** (-0.13 * (inputs.ph - saturation_ph) ** 1.6)  # Eq 10
             warnings.append(
-                "pH is above FeCO3/Fe3O4 saturation; the paper calls this correction "
-                "doubtful and derived for very low CO2 pressures (Eq 10)"
+                "The pH is above FeCO3/Fe3O4 saturation. The paper calls this correction "
+                "doubtful, as it was derived for very low CO2 pressures"
             )
         components = {
             "co2_fugacity_bar": fugacity,
@@ -103,7 +104,7 @@ class DeWaard1991(CorrosionModel):
         }
         scaling_temperature = _scaling_temperature_c(fugacity)
         if scaling_temperature is None:
-            warnings.append("CO2 fugacity is too low for a scaling temperature to exist")
+            warnings.append("CO2 fugacity is too low to give a scaling temperature")
         else:
             components["scaling_temperature_c"] = scaling_temperature
         return Rate(base * scale * ph_factor, components, tuple(warnings))
@@ -116,6 +117,11 @@ _STEELS_1995: dict[str, tuple[float, float, tuple[float, float] | None]] = {
     "normalised": (4.84, 2.8, (4.5, 2.3)),  # Eqs 15-18, baseline for 0% C and 0% Cr
     "quenched_tempered": (5.07, 2.7, (0.0, 1.4)),  # Eqs 19-22
 }
+_STEEL_NAMES = {
+    "st52": "St-52",
+    "normalised": "normalised",
+    "quenched_tempered": "quenched and tempered",
+}
 
 
 @register
@@ -123,9 +129,9 @@ class DeWaard1995(CorrosionModel):
     id = "dewaard-1995"
     name = "De Waard-Lotz-Dugstad (1995)"
     description = (
-        "CO2 corrosion of carbon steel, limited by reaction kinetics and by mass transfer "
-        "(flow), for conditions without protective films. Fitted to IFE flow-loop data with "
-        "a 25% standard deviation."
+        "CO2 corrosion of carbon steel without protective films, where the rate is limited by "
+        "both reaction kinetics and mass transfer (flow). Fitted to IFE flow-loop data, with a "
+        "standard deviation of 25%."
     )
     reference = DLD_1995
 
@@ -143,20 +149,27 @@ class DeWaard1995(CorrosionModel):
         )
         diameter_m: float = param("Hydraulic diameter", "m", above=0)
         ph: float | None = param(
-            "Actual pH (default: pH of water and CO2 only)", default=None, minimum=0, maximum=14
+            "pH (leave blank to use pure water with dissolved CO2)",
+            default=None,
+            minimum=0,
+            maximum=14,
         )
         steel: str = param(
-            "Steel: St-52 fit (Eq 10), or normalised / quenched and tempered by composition",
+            "Steel type (St-52 uses the paper's fit; the others are corrected for composition)",
             default="st52",
             choices=tuple(_STEELS_1995),
         )
         carbon_percent: float | None = param(
-            "Carbon content (normalised steel)", "wt%", default=None, minimum=0, maximum=2
+            "Carbon content (only used for normalised steel)",
+            "wt%",
+            default=None,
+            minimum=0,
+            maximum=2,
         )
         chromium_percent: float | None = param(
             "Chromium content", "wt%", default=None, minimum=0, maximum=13
         )
-        apply_scale: bool = param("Apply protective scale factor (Eq 13)", default=True)
+        apply_scale: bool = param("Apply the protective scale factor", default=True)
 
     def calculate(self, inputs: Any) -> Rate:
         t_c = inputs.temperature_c
@@ -168,9 +181,11 @@ class DeWaard1995(CorrosionModel):
         unused = ["carbon_percent"] if composition and not composition[0] else []
         if composition is None:
             unused = ["carbon_percent", "chromium_percent"]
+        steel_name = _STEEL_NAMES[inputs.steel]
         for name in unused:
             if getattr(inputs, name) is not None:
-                warnings.append(f"{name} is not used for steel={inputs.steel}")
+                element = name.removesuffix("_percent").capitalize()
+                warnings.append(f"{element} content is ignored for {steel_name} steel")
         if composition is None:
             carbon_factor = chromium_factor = 1.0
         else:
@@ -193,8 +208,8 @@ class DeWaard1995(CorrosionModel):
         rate = reaction * transfer / (reaction + transfer)  # Eq 2: 1/V = 1/Vr + 1/Vm
         if p_co2 > 6.5:
             warnings.append(
-                "CO2 partial pressure above 6.5 bar was excluded from the fit; the paper "
-                "reports overprediction there (p. 6)"
+                "CO2 partial pressures above 6.5 bar were left out of the fit, and the paper "
+                "reports that the model over-predicts there"
             )
         return Rate(
             rate * chromium_factor * scale,

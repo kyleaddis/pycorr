@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sources · pycorr</title>
+    <meta name="description" content="The papers, standards and software behind pycorr's corrosion models." />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23b4441b'/%3E%3Ctext x='16' y='23' font-family='system-ui,sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='white'%3Ep%3C/text%3E%3C/svg%3E"
+    />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="site-header">
+      <h1><a class="home-link" href="./">pycorr</a></h1>
+      <p class="tagline">Sources</p>
+    </header>
+
+    <main class="sources-page">
+      <p>
+        Each model is written from its published equations. These are the papers, standards and software it is
+        built on and checked against. The
+        <a href="https://github.com/kyleaddis/pycorr/blob/main/packages/pycorr/docs/VALIDATION.md">validation report</a>
+        shows every comparison in detail.
+      </p>
+
+      <section class="panel" aria-labelledby="models-heading">
+        <h2 id="models-heading">Models</h2>
+        <ol class="sources">
+          <li>
+            de Waard, C., Lotz, U. &amp; Milliams, D. E. (1991). Predictive model for CO<sub>2</sub> corrosion
+            engineering in wet natural gas pipelines. <cite>Corrosion</cite> 47(12), 976–985.
+            <a href="https://doi.org/10.5006/1.3585212">doi:10.5006/1.3585212</a>
+            <span class="source-use">The De Waard-Lotz-Milliams (1991) model, and checks against its examples.</span>
+          </li>
+          <li>
+            de Waard, C., Lotz, U. &amp; Dugstad, A. (1995). Influence of liquid flow velocity on CO<sub>2</sub>
+            corrosion: a semi-empirical model. <cite>CORROSION/95</cite>, paper 128. NACE International.
+            <a href="https://www.osti.gov/biblio/106125">OSTI record</a>
+            <span class="source-use">The De Waard-Lotz-Dugstad (1995) model, and its measured rates.</span>
+          </li>
+          <li>
+            NORSOK M-506, Rev. 2 (2005). <cite>CO<sub>2</sub> corrosion rate calculation model.</cite> Standards
+            Norway.
+            <span class="source-use">The NORSOK M-506 model. Its coefficients were taken from NeqSim (below).</span>
+          </li>
+          <li>
+            Nešić, S., Zheng, Y., Jing, N., Navabzadeh Esmaeely, S. &amp; Ma, Z. (2018).
+            <cite>FREECORP 2.0: Theoretical Background and Verification.</cite> Institute for Corrosion and
+            Multiphase Technology, Ohio University.
+            <a href="https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf">PDF</a>
+            <span class="source-use">The FREECORP 2.0 model, for CO<sub>2</sub> and H<sub>2</sub>S, and its
+              published curves and rates.</span>
+          </li>
+          <li>
+            Nešić, S., Li, H., Huang, J. &amp; Sormaz, D. (2009). An open source mechanistic model for
+            CO<sub>2</sub>/H<sub>2</sub>S corrosion of carbon steel. <cite>CORROSION 2009</cite>, paper 09572.
+            NACE International.
+            <a href="https://www.icmt.ohio.edu/documents/publications/8203.pdf">PDF</a>
+            <span class="source-use">FREECORP's flow factor, and flow-loop measurements.</span>
+          </li>
+          <li>
+            Nešić, S., Postlethwaite, J. &amp; Olsen, S. (1996). An electrochemical model for prediction of
+            corrosion of mild steel in aqueous carbon dioxide solutions. <cite>Corrosion</cite> 52(4), 280–294.
+            <span class="source-use">The H<sub>2</sub>CO<sub>3</sub> diffusion coefficient used in FREECORP.</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="panel" aria-labelledby="software-heading">
+        <h2 id="software-heading">Software</h2>
+        <ol class="sources">
+          <li>
+            NeqSim, Equinor. An open-source Java library for fluid properties and process simulation
+            (Apache-2.0). <a href="https://github.com/equinor/neqsim">GitHub</a> ·
+            <a href="https://equinor.github.io/neqsim/process/corrosion/norsok_m506_corrosion_rate">NORSOK M-506
+              documentation</a>
+            <span class="source-use">The NORSOK M-506 coefficients, and the example and test values pycorr
+              matches.</span>
+          </li>
+        </ol>
+      </section>
+
+      <section class="panel" aria-labelledby="examples-heading">
+        <h2 id="examples-heading">Worked examples</h2>
+        <ol class="sources">
+          <li>
+            Aaker, G. A., Jr. CO<sub>2</sub> corrosion predictions. Engineering Services, LP.
+            <a href="https://engineeringserviceslp.com/wp-content/uploads/2020/11/CORR1-PREDICTIONS.pdf">PDF</a>
+            <span class="source-use">A De Waard (1991) calculation for a gas line.</span>
+          </li>
+          <li>
+            Midstream Calculator. CO<sub>2</sub> corrosion fundamentals.
+            <a href="https://midstreamcalculator.com/engineering/pipeline-ops/co2-corrosion-fundamentals.html">Web
+              page</a>
+            <span class="source-use">A De Waard (1991) base-rate example.</span>
+          </li>
+        </ol>
+      </section>
+
+      <p><a href="./">← Back to the calculator</a></p>
+    </main>
+
+    <footer class="site-footer">
+      <p>
+        Open source (Apache-2.0). FREECORP is a trademark of Ohio University, which is not affiliated with this
+        app.
+      </p>
+    </footer>
+  </body>
+</html>

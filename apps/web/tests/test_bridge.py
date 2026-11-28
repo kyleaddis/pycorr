@@ -66,13 +66,17 @@ def test_compare_ignores_values_left_over_from_other_forms(bridge):
     response = json.loads(bridge.compare(json.dumps(inputs)))
     assert response["ok"]
     assert set(response["results"]) == {"dewaard-1991", "norsok-m506"}
-    assert "velocity_m_s" in response["skipped"]["dewaard-1995"]
+    assert response["skipped"]["dewaard-1995"] == (
+        "Not run: needs liquid velocity and hydraulic diameter"
+    )
 
 
 def test_compare_reports_invalid_values(bridge):
     response = json.loads(bridge.compare(json.dumps({**BASE, "pressure_bar": -1})))
     assert response["ok"]  # each model reports it as a reason for skipping
-    assert all("pressure_bar" in reason for reason in response["skipped"].values())
+    assert all(
+        "total pressure must be greater than 0" in reason for reason in response["skipped"].values()
+    )
 
 
 FREECORP = {
@@ -115,7 +119,7 @@ def test_polarization_reports_sweep_and_input_errors_by_field(bridge):
         return json.loads(bridge.polarization("freecorp", json.dumps(inputs), json.dumps(sweep)))
 
     assert errors(FREECORP, {"low_v": -0.2, "high_v": -0.5})["errors"] == {
-        "high_v": "must be more than the lowest potential"
+        "high_v": "must be higher than the lowest potential"
     }
     assert errors(FREECORP, {"low_v": "x"})["errors"] == {"low_v": "must be a number"}
     assert errors(FREECORP, {"low_v": 9})["errors"] == {"low_v": "must be between -3 and 3"}

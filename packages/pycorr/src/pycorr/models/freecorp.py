@@ -8,21 +8,32 @@ affiliated with or endorsed by Ohio University or its ICMT. Sources:
 * Nesic, Zheng, Jing, Navabzadeh Esmaeely & Ma, "FREECORP 2.0: Theoretical
   Background and Verification", ICMT, Ohio University, 2018: Eqs 11-16 (water
   chemistry), 34-46 (H+ and H2O reduction, mass transfer), 57-68 (H2CO3
-  reduction, iron dissolution, mixed potential).
+  reduction, iron dissolution, mixed potential); with H2S, Eqs 19-28 (water
+  chemistry), 69-77 (H2S reduction, H2O reduction slowed by H2S), 82-84 (iron
+  dissolution through adsorbed HS-) and section 3.4.1 (H2CO3 reduction slowed
+  by H2S).
 * Nesic, Li, Huang & Sormaz, CORROSION/2009 paper 09572, Eq 19-21: the flow
   factor in the CO2 hydration limiting current, which the 2018 manual uses
   (Eq 63) without defining.
 
-Only the CO2 part is implemented: no H2S, organic acids, oxygen or protective
-iron carbonate layers (the manual's transient model). Salt enters only through
-the ionic strength in the equilibrium constants, as in the manual. Departures
-from the manual:
+The steady-state CO2 and H2S model is implemented: no organic acids, oxygen
+or protective iron carbonate and iron sulfide layers (the manual's transient
+model). Salt enters only through the ionic strength in the CO2 equilibrium
+constants, as in the manual (its H2S constants have no salt term).
+
+With any H2S the anodic and some cathodic kinetics switch to the manual's H2S
+forms, so the rate jumps between no H2S and a trace of it, as in the manual's
+Figures 15 and 33. Departures from the manual:
 
 * The H2CO3 diffusion coefficient is not given; 2.00e-9 m2/s at 20 °C is used
   (Nesic, Postlethwaite & Olsen, Corrosion 52(4), 1996, the model's basis).
 * The reference water viscosity is printed as 1.002 kg/(m s); it is 1.002e-3.
 * Hydrogen's partial pressure in the reversible potential is 1 bar (Eq 61) for
-  all three cathodic reactions, so that term vanishes.
+  all the cathodic reactions, so that term vanishes.
+* Eq 26 prints "Log(Tk)"; it is the natural logarithm (that gives pKa 7.0 at
+  25 °C; log10 gives nonsense).
+* For H2O reduction with H2S, the text gives a reaction order in H2S of 0.1
+  but Eq 77 uses -0.2; Eq 77 is followed.
 """
 
 from __future__ import annotations
@@ -32,7 +43,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from pycorr.core import CorrosionModel, Polarization, Rate, param
+from pycorr.core import CorrosionModel, InputError, Polarization, Rate, param
 from pycorr.registry import register
 from pycorr.thermo import MAX_PRESSURE_BAR
 
@@ -43,6 +54,8 @@ C_REF_MOLAR = 1e-4  # reference H+ and H2CO3 concentration for exchange currents
 K_HYD = 2.58e-3  # CO2 hydration equilibrium constant (Eq 12)
 D_REF_H = 9.31e-9  # m2/s at 20 °C
 D_REF_H2CO3 = 2.00e-9  # m2/s at 20 °C; not in the manual, see module docstring
+D_REF_H2S = 1.61e-9  # m2/s at 20 °C (Eq 76)
+K_HS_ADSORPTION = 3.5e6  # L/mol, Langmuir constant for HS- on iron (Eq 84)
 MU_REF = 1.002e-3  # kg/(m s) at 20 °C
 E_REV_FE_V = -0.488  # X-65 steel, V vs SHE
 IRON_MOLAR_MASS = 55.845e-3  # kg/mol
@@ -72,10 +85,50 @@ def co2_solubility(temperature_c: float, ionic_strength: float = 0.0) -> float:
     return 14.5 / 1.00258 * 10**-exponent
 
 
+def h2s_solubility(temperature_c: float) -> float:
+    """Henry's constant Ksol(H2S), mol/(L bar) (Eq 25)."""
+    tk = temperature_c + 273.15
+    return float(
+        10 ** -(634.27 + 0.2709 * tk - 0.00011132 * tk**2 - 16719 / tk - 261.9 * math.log10(tk))
+    )
+
+
+def h2s_dissociation(temperature_c: float) -> float:
+    """First dissociation constant of H2S, Khs, mol/L (Eq 26; natural log, see docstring)."""
+    tk = temperature_c + 273.15
+    return float(
+        10
+        ** (
+            782.43945
+            + 0.36126 * tk
+            - 0.00016722 * tk**2
+            - 20565.7315 / tk
+            - 142.7417222 * math.log(tk)
+        )
+    )
+
+
+def bisulfide_dissociation(temperature_c: float) -> float:
+    """Second dissociation constant of H2S, Kbs, mol/L (Eq 27)."""
+    tk = temperature_c + 273.15
+    return float(10 ** (-23.93 + 0.030446 * tk - 2.4831e-5 * tk**2))
+
+
 def co2_water_ph(
     temperature_c: float, pressure_bar: float, co2_bar: float, ionic_strength: float = 0.0
 ) -> float:
-    """pH of water in equilibrium with CO2 (Eqs 11-16).
+    """pH of water in equilibrium with CO2 (Eqs 11-16)."""
+    return water_ph(temperature_c, pressure_bar, co2_bar, 0.0, ionic_strength)
+
+
+def water_ph(
+    temperature_c: float,
+    pressure_bar: float,
+    co2_bar: float,
+    h2s_bar: float = 0.0,
+    ionic_strength: float = 0.0,
+) -> float:
+    """pH of water in equilibrium with CO2 and H2S (Eqs 11-16, 19-28, open system).
 
     Salt only changes the equilibrium constants: its ions balance each other,
     so they drop out of the charge balance (Eq 17).
@@ -91,9 +144,13 @@ def co2_water_ph(
     )  # Eq 14
     k_wa = 10 ** -(29.3868 - 0.0737549 * tk + 7.47881e-5 * tk**2)  # Eq 15
     h2co3 = K_HYD * co2_solubility(temperature_c, ionic_strength) * co2_bar
+    h2s = h2s_solubility(temperature_c) * h2s_bar
+    k_hs, k_bs = h2s_dissociation(temperature_c), bisulfide_dissociation(temperature_c)
 
-    def imbalance(h: float) -> float:  # Eq 16, increasing in h
-        return float(h - k_ca * h2co3 / h - 2 * k_ca * k_bi * h2co3 / h**2 - k_wa / h)
+    def imbalance(h: float) -> float:  # Eqs 16 and 28 combined, increasing in h
+        carbonate = k_ca * h2co3 / h + 2 * k_ca * k_bi * h2co3 / h**2
+        sulfide = k_hs * h2s / h + 2 * k_hs * k_bs * h2s / h**2
+        return float(h - carbonate - sulfide - k_wa / h)
 
     low, high = -14.0, 0.0  # log10 of H+ concentration
     for _ in range(200):
@@ -141,14 +198,15 @@ class Freecorp(CorrosionModel):
     id = "freecorp"
     name = "FREECORP 2.0 (Ohio University, 2018)"
     description = (
-        "Mechanistic electrochemical CO2 corrosion rate of bare carbon steel: H+, H2CO3 and "
-        "water reduction balanced against iron dissolution at the corrosion potential. "
-        "Includes flow through mass transfer. No protective iron carbonate scale, so it gives "
-        "the rate on a clean surface."
+        "An electrochemical model of CO2 and H2S corrosion of bare carbon steel. It balances "
+        "the reduction of H+, H2CO3, H2S and water against iron dissolution to find the "
+        "corrosion potential, and includes the effect of flow on mass transfer. Protective "
+        "iron carbonate and iron sulfide layers are not modelled, so the rate is for a clean "
+        "surface."
     )
     reference = (
         "Nesic et al., FREECORP 2.0 Theoretical Background and Verification, ICMT, Ohio "
-        "University (2018), Eqs 11-68; flow factor from Nesic et al., CORROSION/2009 paper 09572"
+        "University (2018); flow factor from Nesic et al., CORROSION/2009 paper 09572"
     )
 
     @dataclass(frozen=True)
@@ -157,9 +215,12 @@ class Freecorp(CorrosionModel):
             "Temperature", "°C", above=0, maximum=150, recommended=(1, 120)
         )
         pressure_bar: float = param("Total pressure", "bar", above=0, maximum=MAX_PRESSURE_BAR)
-        co2_mol_percent: float = param("CO2 in gas", "mol%", above=0, maximum=100)
+        co2_mol_percent: float = param("CO2 in gas", "mol%", minimum=0, maximum=100)
+        h2s_mol_percent: float = param(
+            "H2S in gas (1 mol% = 10,000 ppm)", "mol%", default=0.0, minimum=0, maximum=100
+        )
         velocity_m_s: float = param(
-            "Liquid velocity (surface speed for a rotating cylinder)",
+            "Liquid velocity (or surface speed, for a rotating cylinder)",
             "m/s",
             above=0,
             maximum=100,
@@ -167,14 +228,14 @@ class Freecorp(CorrosionModel):
         )
         diameter_m: float = param("Pipe or cylinder diameter", "m", above=0, recommended=(0.01, 1))
         ph: float | None = param(
-            "Actual pH (default: pH of water and CO2 only)",
+            "pH (leave blank to calculate it from the dissolved CO2 and H2S)",
             default=None,
             minimum=0,
             maximum=14,
             recommended=(3, 7),
         )
         ionic_strength_molar: float = param(
-            "Ionic strength (about 0.17 per 1 wt% NaCl)",
+            "Ionic strength (1 wt% NaCl is about 0.17)",
             "mol/L",
             default=0.0,
             minimum=0,
@@ -182,7 +243,7 @@ class Freecorp(CorrosionModel):
             recommended=(0, 1),
         )
         geometry: str = param(
-            "Flow geometry: pipe flow, or a rotating cylinder as in laboratory tests",
+            "Flow geometry (a pipe, or a rotating cylinder as used in lab tests)",
             default="pipe",
             choices=GEOMETRIES,
         )
@@ -201,6 +262,7 @@ class Freecorp(CorrosionModel):
             **cathodic,
             "h_limiting_current_a_m2": kinetics.i_lim_h,
             "h2co3_limiting_current_a_m2": kinetics.i_lim_h2co3,
+            **({"h2s_limiting_current_a_m2": kinetics.i_lim_h2s} if kinetics.i_lim_h2s else {}),
             "flow_factor": flow_factor,
         }
         return Rate(mm_per_year, components, warnings)
@@ -229,24 +291,37 @@ class Freecorp(CorrosionModel):
         t = inputs.temperature_c
         tk = t + 273.15
         warnings = []
+        if inputs.co2_mol_percent + inputs.h2s_mol_percent > 100:
+            raise InputError({"h2s_mol_percent": "CO2 and H2S together must be at most 100 mol%"})
         co2_bar = inputs.pressure_bar * inputs.co2_mol_percent / 100
+        h2s_bar = inputs.pressure_bar * inputs.h2s_mol_percent / 100
         ph = inputs.ph
         if ph is None:
-            ph = co2_water_ph(t, inputs.pressure_bar, co2_bar, inputs.ionic_strength_molar)
+            ph = water_ph(t, inputs.pressure_bar, co2_bar, h2s_bar, inputs.ionic_strength_molar)
         h = 10**-ph  # mol/L
         co2 = co2_solubility(t, inputs.ionic_strength_molar) * co2_bar  # mol/L, Eq 2
         h2co3 = K_HYD * co2  # mol/L, Eq 4
+        h2s = h2s_solubility(t) * h2s_bar  # mol/L, Eq 20
+        bisulfide = h2s_dissociation(t) * h2s / h  # mol/L, Eq 22
+        sour = h2s > 0
+        if sour:
+            warnings.append(
+                "Iron sulfide layers are not modelled, so this is the rate on a clean surface. "
+                "Over long exposures, the manual found the model over-predicts sour corrosion "
+                "10 to 50 times"
+            )
 
         d_h = diffusivity(D_REF_H, t)
         d_h2co3 = diffusivity(D_REF_H2CO3, t)
         flow = (inputs.geometry, t, inputs.velocity_m_s, inputs.diameter_m)
         km_h = mass_transfer_coefficient(*flow, d_h)
         km_h2co3 = mass_transfer_coefficient(*flow, d_h2co3)
+        km_h2s = mass_transfer_coefficient(*flow, diffusivity(D_REF_H2S, t))
         reynolds = water_density(t) * inputs.velocity_m_s * inputs.diameter_m / water_viscosity(t)
         if inputs.geometry == "pipe" and reynolds < MIN_TURBULENT_REYNOLDS:
             warnings.append(
-                f"Reynolds number {reynolds:.3g} is below {MIN_TURBULENT_REYNOLDS}: the pipe "
-                "mass transfer correlation is for turbulent flow"
+                f"The Reynolds number ({reynolds:,.0f}) is below {MIN_TURBULENT_REYNOLDS}, but "
+                "the pipe mass transfer correlation assumes turbulent flow"
             )
 
         # Limiting currents, A/m2 (concentrations converted to mol/m3).
@@ -259,19 +334,31 @@ class Freecorp(CorrosionModel):
             flow_factor * F * co2 * 1000 * math.sqrt(d_h2co3 * K_HYD * k_hyd_forward)
         )  # Eq 63
 
+        h_ratio = h / C_REF_MOLAR
+        if sour:
+            h2s_ratio = h2s / C_REF_MOLAR
+            coverage = K_HS_ADSORPTION * bisulfide / (1 + K_HS_ADSORPTION * bisulfide)  # Eq 84
+            i0_h2o = 1e-6 * h2s_ratio**-0.2 * h_ratio**-0.5 * _arrhenius(90e3, tk)  # Eq 77
+            i0_h2co3_ref = 0.0028  # section 3.4.1: 4 times lower with H2S
+            i0_h2s = 6e-4 * h2s_ratio**0.5 * h_ratio**-0.5 * _arrhenius(60e3, tk)  # Eq 73
+            i0_fe = 0.25 * coverage * _arrhenius(37.5e3, tk)  # Eq 83
+        else:
+            i0_h2o = 2e-5 * h_ratio**-0.5 * _arrhenius(30e3, tk)  # Eq 46
+            i0_h2co3_ref = 0.014  # Eq 62
+            i0_h2s = 0.0
+            i0_fe = 1.0 * _arrhenius(37.5e3, tk)  # section 3.2.2
         kinetics = _Kinetics(
-            # Exchange currents, A/m2 (Eqs 38, 46, 62 and section 3.2.2).
-            i0_h=0.03 * (h / C_REF_MOLAR) ** 0.5 * _arrhenius(30e3, tk),
-            i0_h2o=2e-5 * (h / C_REF_MOLAR) ** -0.5 * _arrhenius(30e3, tk),
+            # Exchange currents, A/m2.
+            i0_h=0.03 * h_ratio**0.5 * _arrhenius(30e3, tk),  # Eq 38
+            i0_h2o=i0_h2o,
             i0_h2co3=(
-                0.014
-                * (h2co3 / C_REF_MOLAR) ** 0.5
-                * (h / C_REF_MOLAR) ** -0.5
-                * _arrhenius(50e3, tk)
+                i0_h2co3_ref * (h2co3 / C_REF_MOLAR) ** 0.5 * h_ratio**-0.5 * _arrhenius(50e3, tk)
             ),
-            i0_fe=1.0 * _arrhenius(37.5e3, tk),
+            i0_h2s=i0_h2s,
+            i0_fe=i0_fe,
             i_lim_h=i_lim_h,
             i_lim_h2co3=i_lim_h2co3,
+            i_lim_h2s=km_h2s * F * h2s * 1000,  # Eq 74
             b_c=2.303 * R * tk / (0.5 * F),  # Eq 36, V/decade
             b_a=2.303 * R * tk / (1.5 * F),  # Eq 52
             e_rev_h=-2.303 * R * tk / F * ph,  # Eq 37 with p_H2 = 1 bar
@@ -280,6 +367,16 @@ class Freecorp(CorrosionModel):
             "co2_partial_pressure_bar": co2_bar,
             "ph": ph,
             "dissolved_co2_mol_l": co2,
+            **(
+                {
+                    "h2s_partial_pressure_bar": h2s_bar,
+                    "dissolved_h2s_mol_l": h2s,
+                    "bisulfide_mol_l": bisulfide,
+                    "bisulfide_coverage": coverage,
+                }
+                if sour
+                else {}
+            ),
             "reynolds_number": reynolds,
             "flow_factor": flow_factor,
         }
@@ -293,20 +390,26 @@ class _Kinetics:
     i0_h: float
     i0_h2o: float
     i0_h2co3: float
+    i0_h2s: float
     i0_fe: float
     i_lim_h: float
     i_lim_h2co3: float
+    i_lim_h2s: float
     b_c: float
     b_a: float
     e_rev_h: float
 
     def cathodic(self, e: float) -> dict[str, float]:
+        """H2S reduction is listed only when there is H2S."""
         tafel = 10 ** (-(e - self.e_rev_h) / self.b_c)
-        return {
-            "h_reduction_a_m2": 1 / (1 / (self.i0_h * tafel) + 1 / self.i_lim_h),  # Eq 34
-            "h2co3_reduction_a_m2": 1 / (1 / (self.i0_h2co3 * tafel) + 1 / self.i_lim_h2co3),
-            "h2o_reduction_a_m2": self.i0_h2o * tafel,  # Eq 45
+        currents = {
+            "h_reduction_a_m2": _limited(self.i0_h * tafel, self.i_lim_h),  # Eq 34
+            "h2co3_reduction_a_m2": _limited(self.i0_h2co3 * tafel, self.i_lim_h2co3),
         }
+        if self.i_lim_h2s:
+            currents["h2s_reduction_a_m2"] = _limited(self.i0_h2s * tafel, self.i_lim_h2s)  # Eq 70
+        currents["h2o_reduction_a_m2"] = self.i0_h2o * tafel  # Eq 45
+        return currents
 
     def anodic(self, e: float) -> float:
         return float(self.i0_fe * 10 ** ((e - E_REV_FE_V) / self.b_a))  # Eq 66
@@ -321,3 +424,10 @@ class _Kinetics:
             else:
                 low = mid
         return (low + high) / 2
+
+
+def _limited(charge_transfer: float, limiting: float) -> float:
+    """Charge transfer and mass transfer in series; zero when the reactant is absent."""
+    if charge_transfer == 0 or limiting == 0:
+        return 0.0
+    return 1 / (1 / charge_transfer + 1 / limiting)

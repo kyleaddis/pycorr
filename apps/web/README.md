@@ -17,6 +17,7 @@ for GitHub Pages (`.github/workflows/pages.yml`), after the web app's tests pass
 | File | Role |
 | --- | --- |
 | `site/index.html` | The page. Loads Pyodide (pinned version, with an integrity hash) from the jsdelivr CDN. |
+| `site/sources.html` | The papers, standards and software behind the models, linked from the footer. A test checks it links every source in the validation data. |
 | `site/app.js` | Plain JavaScript. Builds each model's form from `describe()`, so new models appear with no changes here. |
 | `site/style.css` | Responsive, with light and dark themes. |
 | `py/bridge.py` | The only Python the page calls: `catalog()`, `run()`, `compare()` and `polarization()`, JSON text in and out. |

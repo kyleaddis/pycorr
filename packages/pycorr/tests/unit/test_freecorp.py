@@ -6,7 +6,7 @@ import math
 import pytest
 
 from pycorr import InputError, compare, polarization, predict
-from pycorr.models.freecorp import co2_solubility, co2_water_ph
+from pycorr.models.freecorp import co2_solubility, co2_water_ph, h2s_dissociation, water_ph
 
 ARGS = {
     "temperature_c": 40,
@@ -138,7 +138,7 @@ def test_polarization_validates_inputs_and_potentials():
         polarization("freecorp", [], **ARGS)
     # Warnings carry over, from the input check and from the model.
     slow = polarization("freecorp", **{**ARGS, "velocity_m_s": 0.0005, "diameter_m": 0.01})
-    assert any("velocity_m_s" in w for w in slow.warnings)
+    assert any("Liquid velocity of 0.0005 m/s" in w for w in slow.warnings)
     assert any("turbulent" in w for w in slow.warnings)
 
 
@@ -147,3 +147,68 @@ def test_polarization_to_dict_is_json_ready():
     json.dumps(data, allow_nan=False)
     assert data["reference_electrode"] == "SHE"
     assert len(data["net_a_m2"]) == len(data["potentials_v"]) == 2
+
+
+# H2S (manual sections 2.2, 3.3 and 3.4).
+
+
+def test_h2s_first_dissociation_constant_is_pka_7_at_25c():
+    assert -math.log10(h2s_dissociation(25)) == pytest.approx(6.98, abs=0.05)
+
+
+def test_h2s_saturated_water_ph_at_25c_and_1_bar():
+    # Textbook value for water under 1 bar H2S is about 4.0.
+    assert water_ph(25, 1, 0, 1) == pytest.approx(4.0, abs=0.05)
+    assert water_ph(25, 1, 1, 0) == pytest.approx(co2_water_ph(25, 1, 1))
+
+
+def test_no_h2s_leaves_the_co2_result_unchanged():
+    assert run(h2s_mol_percent=0) == run()
+    assert not any("h2s" in name or "bisulfide" in name for name in run().components)
+
+
+def test_h2s_adds_its_reaction_and_the_currents_balance():
+    result = run(h2s_mol_percent=1)
+    c = result.components
+    cathodic = sum(c[f"{r}_reduction_a_m2"] for r in ("h", "h2co3", "h2s", "h2o"))
+    assert c["corrosion_current_a_m2"] == pytest.approx(cathodic, rel=1e-9)
+    assert c["h2s_partial_pressure_bar"] == pytest.approx(0.05)
+    assert 0 < c["bisulfide_coverage"] < 1
+    assert c["h2s_reduction_a_m2"] < c["h2s_limiting_current_a_m2"]
+    assert any("Iron sulfide" in w for w in result.warnings)
+
+
+def test_a_trace_of_h2s_slows_co2_corrosion():
+    # The manual's Figure 33: 0.05 mbar of H2S cuts the CO2 rate by more than half.
+    clean = run(ph=5, h2s_mol_percent=0).rate_mm_per_year
+    assert run(ph=5, h2s_mol_percent=0.001).rate_mm_per_year < clean / 2
+
+
+def test_more_h2s_corrodes_faster_once_present():
+    rates = [run(h2s_mol_percent=x).rate_mm_per_year for x in (0.01, 0.1, 1, 10)]
+    assert rates == sorted(rates)
+
+
+def test_h2s_without_co2_and_inert_gas_both_work():
+    sour = run(co2_mol_percent=0, h2s_mol_percent=10, ph=None)
+    assert sour.components["h2co3_reduction_a_m2"] == 0
+    assert sour.components["ph"] == pytest.approx(water_ph(40, 5, 0, 0.5))
+    inert = run(co2_mol_percent=0, ph=4)
+    assert inert.rate_mm_per_year > 0
+
+
+def test_co2_and_h2s_together_cannot_exceed_100_percent():
+    with pytest.raises(InputError) as error:
+        run(co2_mol_percent=60, h2s_mol_percent=50)
+    assert set(error.value.errors) == {"h2s_mol_percent"}
+
+
+def test_polarization_includes_h2s_reduction_only_with_h2s():
+    sour = polarization("freecorp", **{**ARGS, "h2s_mol_percent": 1})
+    assert list(sour.cathodic) == [
+        "h_reduction_a_m2",
+        "h2co3_reduction_a_m2",
+        "h2s_reduction_a_m2",
+        "h2o_reduction_a_m2",
+    ]
+    assert "h2s_reduction_a_m2" not in polarization("freecorp", **ARGS).cathodic

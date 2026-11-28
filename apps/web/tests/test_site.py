@@ -46,3 +46,15 @@ def test_build_writes_a_complete_site(build_script, tmp_path):
     with zipfile.ZipFile(wheel) as archive:
         assert "pycorr/__init__.py" in archive.namelist()
         assert "pycorr/data/validation.toml" in archive.namelist()
+
+
+def test_sources_page_is_linked_and_cites_every_validation_source():
+    html = (SITE / "index.html").read_text()
+    assert 'href="sources.html"' in html
+    sources = (SITE / "sources.html").read_text()
+    links = set(re.findall(r'href="(https://[^"]+)"', sources))
+    toml = (WEB.parents[1] / "packages/pycorr/src/pycorr/data/validation.toml").read_text()
+    used = set(re.findall(r'^url = "([^"]+)"', toml, re.MULTILINE))
+    # A link to a project's home covers links to files inside it.
+    missing = {url for url in used if not any(url.startswith(link) for link in links)}
+    assert missing == set()

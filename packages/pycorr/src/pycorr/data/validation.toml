@@ -541,6 +541,174 @@ expect = [
     { quantity = "rate_mm_per_year", printed = 23.4, basis = "measured; error bars are shown but not quantified" },
 ]
 
+[[case]]
+id = "freecorp2-table5-h2s-solubility-20c"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: H2S solubility Ksol(H2S) at 20 °C is 0.11 mol/(L bar)"
+locator = "Table 5, p. 18. With 1 bar of pure H2S, the dissolved H2S concentration equals Ksol(H2S)"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 20, pressure_bar = 1, co2_mol_percent = 0, h2s_mol_percent = 100, ph = 4, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "dissolved_h2s_mol_l", printed = 0.11, low = 0.105, high = 0.115, basis = "printed to two significant figures" },
+]
+
+[[case]]
+id = "freecorp2-table5-h2s-solubility-40c"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: H2S solubility Ksol(H2S) at 40 °C is 0.069 mol/(L bar)"
+locator = "Table 5, p. 18. With 1 bar of pure H2S, the dissolved H2S concentration equals Ksol(H2S)"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 40, pressure_bar = 1, co2_mol_percent = 0, h2s_mol_percent = 100, ph = 4, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "dissolved_h2s_mol_l", printed = 0.069, low = 0.0685, high = 0.0695, basis = "printed to two significant figures" },
+]
+
+[[case]]
+id = "freecorp2-table5-h2s-solubility-60c"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: H2S solubility Ksol(H2S) at 60 °C is 0.05 mol/(L bar)"
+locator = "Table 5, p. 18. With 1 bar of pure H2S, the dissolved H2S concentration equals Ksol(H2S)"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 60, pressure_bar = 1, co2_mol_percent = 0, h2s_mol_percent = 100, ph = 4, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "dissolved_h2s_mol_l", printed = 0.05, low = 0.0495, high = 0.0505, basis = "printed to two significant figures" },
+]
+
+[[case]]
+id = "freecorp2-table5-h2s-solubility-80c"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: H2S solubility Ksol(H2S) at 80 °C is 0.04 mol/(L bar)"
+locator = "Table 5, p. 18. With 1 bar of pure H2S, the dissolved H2S concentration equals Ksol(H2S)"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 80, pressure_bar = 1, co2_mol_percent = 0, h2s_mol_percent = 100, ph = 4, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "dissolved_h2s_mol_l", printed = 0.04, low = 0.0395, high = 0.0405, basis = "printed to two significant figures" },
+]
+
+[[case]]
+id = "freecorp2-fig15-n2"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with no H2S (pure N2), pH 4, 30 °C, 1 bar total, 1000 rpm rotating cylinder: 1.493 mm/y"
+locator = "Figure 15, p. 42, model curve read by pixel position (±0.02 mm/y). Inputs: H2S in N2, so no CO2; 12 mm cylinder (Figure 39's electrode, as for Figures 11-12) at 1000 rpm = 0.628 m/s; the figure's pH₂S in mbar is mol% x 10 at 1 bar"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 30, pressure_bar = 1, co2_mol_percent = 0, h2s_mol_percent = 0, ph = 4, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 1.493, basis = "not judged: with neither CO2 nor H2S pycorr gives 1.73 mm/y, 16% above the figure, from the manual's H+, water and iron kinetics; the cause is unknown" },
+]
+
+[[case]]
+id = "freecorp2-fig15-0p1mbar"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with 0.1 mbar H2S in N2, pH 4, 30 °C, 1 bar total, 1000 rpm rotating cylinder: 0.996 mm/y"
+locator = "Figure 15, p. 42, model curve read by pixel position (±0.02 mm/y). Inputs: H2S in N2, so no CO2; 12 mm cylinder (Figure 39's electrode, as for Figures 11-12) at 1000 rpm = 0.628 m/s; the figure's pH₂S in mbar is mol% x 10 at 1 bar"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 30, pressure_bar = 1, co2_mol_percent = 0, h2s_mol_percent = 0.01, ph = 4, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.996, low = 0.9462, high = 1.0458, basis = "read by pixel position to ±0.02 mm/y; ±5% allows for the line width and the assumed electrode size" },
+]
+
+[[case]]
+id = "freecorp2-fig15-1mbar"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with 1 mbar H2S in N2, pH 4, 30 °C, 1 bar total, 1000 rpm rotating cylinder: 1.298 mm/y"
+locator = "Figure 15, p. 42, model curve read by pixel position (±0.02 mm/y). Inputs: H2S in N2, so no CO2; 12 mm cylinder (Figure 39's electrode, as for Figures 11-12) at 1000 rpm = 0.628 m/s; the figure's pH₂S in mbar is mol% x 10 at 1 bar"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 30, pressure_bar = 1, co2_mol_percent = 0, h2s_mol_percent = 0.1, ph = 4, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 1.298, low = 1.2331, high = 1.3629, basis = "read by pixel position to ±0.02 mm/y; ±5% allows for the line width and the assumed electrode size" },
+]
+
+[[case]]
+id = "freecorp2-fig15-10mbar"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with 10 mbar H2S in N2, pH 4, 30 °C, 1 bar total, 1000 rpm rotating cylinder: 1.596 mm/y"
+locator = "Figure 15, p. 42, model curve read by pixel position (±0.02 mm/y). Inputs: H2S in N2, so no CO2; 12 mm cylinder (Figure 39's electrode, as for Figures 11-12) at 1000 rpm = 0.628 m/s; the figure's pH₂S in mbar is mol% x 10 at 1 bar"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 30, pressure_bar = 1, co2_mol_percent = 0, h2s_mol_percent = 1, ph = 4, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 1.596, basis = "not judged: pycorr is 9% above the figure here and 32% above at 100 mbar, where H2S reduction is a larger share of the current; the cause is unknown" },
+]
+
+[[case]]
+id = "freecorp2-fig15-100mbar"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with 100 mbar H2S in N2, pH 4, 30 °C, 1 bar total, 1000 rpm rotating cylinder: 1.793 mm/y"
+locator = "Figure 15, p. 42, model curve read by pixel position (±0.02 mm/y). Inputs: H2S in N2, so no CO2; 12 mm cylinder (Figure 39's electrode, as for Figures 11-12) at 1000 rpm = 0.628 m/s; the figure's pH₂S in mbar is mol% x 10 at 1 bar"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 30, pressure_bar = 1, co2_mol_percent = 0, h2s_mol_percent = 10, ph = 4, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 1.793, basis = "not judged: pycorr is 32% above the figure here, where H2S reduction carries 40% of the cathodic current; the cause is unknown" },
+]
+
+[[case]]
+id = "freecorp2-fig33-0p01mbar"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with 0.01 mbar H2S in CO2 (Lee's experiments), pH 5, 20 °C, 1 bar total, 1 wt% NaCl, 1000 rpm: 0.345 mm/y"
+locator = "Figure 33, p. 59, model curve read by pixel position (±0.01 mm/y). Inputs: 12 mm cylinder at 1000 rpm = 0.628 m/s, as for Figures 11-12; the rest of the gas is CO2 after water vapour (0.023 bar at 20 °C); 1 wt% NaCl is 0.171 mol/L"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 20, pressure_bar = 1, co2_mol_percent = 97.699, h2s_mol_percent = 0.001, ph = 5, ionic_strength_molar = 0.171, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.345, basis = "not judged: pycorr is about 30% below the figure; H2CO3 reduction carries about 60% of the cathodic current here, and its line is already 20-33% below the manual's pure-CO2 figures (11-12)" },
+]
+
+[[case]]
+id = "freecorp2-fig33-0p05mbar"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with 0.05 mbar H2S in CO2 (Lee's experiments), pH 5, 20 °C, 1 bar total, 1 wt% NaCl, 1000 rpm: 0.454 mm/y"
+locator = "Figure 33, p. 59, model curve read by pixel position (±0.01 mm/y). Inputs: 12 mm cylinder at 1000 rpm = 0.628 m/s, as for Figures 11-12; the rest of the gas is CO2 after water vapour (0.023 bar at 20 °C); 1 wt% NaCl is 0.171 mol/L"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 20, pressure_bar = 1, co2_mol_percent = 97.695, h2s_mol_percent = 0.005, ph = 5, ionic_strength_molar = 0.171, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.454, basis = "not judged: pycorr is about 30% below the figure; H2CO3 reduction carries about 60% of the cathodic current here, and its line is already 20-33% below the manual's pure-CO2 figures (11-12)" },
+]
+
+[[case]]
+id = "freecorp2-fig33-0p1mbar"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with 0.1 mbar H2S in CO2 (Lee's experiments), pH 5, 20 °C, 1 bar total, 1 wt% NaCl, 1000 rpm: 0.504 mm/y"
+locator = "Figure 33, p. 59, model curve read by pixel position (±0.01 mm/y). Inputs: 12 mm cylinder at 1000 rpm = 0.628 m/s, as for Figures 11-12; the rest of the gas is CO2 after water vapour (0.023 bar at 20 °C); 1 wt% NaCl is 0.171 mol/L"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 20, pressure_bar = 1, co2_mol_percent = 97.69, h2s_mol_percent = 0.01, ph = 5, ionic_strength_molar = 0.171, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.504, basis = "not judged: pycorr is about 30% below the figure; H2CO3 reduction carries about 60% of the cathodic current here, and its line is already 20-33% below the manual's pure-CO2 figures (11-12)" },
+]
+
+[[case]]
+id = "freecorp2-fig33-0p2mbar"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with 0.2 mbar H2S in CO2 (Lee's experiments), pH 5, 20 °C, 1 bar total, 1 wt% NaCl, 1000 rpm: 0.548 mm/y"
+locator = "Figure 33, p. 59, model curve read by pixel position (±0.01 mm/y). Inputs: 12 mm cylinder at 1000 rpm = 0.628 m/s, as for Figures 11-12; the rest of the gas is CO2 after water vapour (0.023 bar at 20 °C); 1 wt% NaCl is 0.171 mol/L"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 20, pressure_bar = 1, co2_mol_percent = 97.68, h2s_mol_percent = 0.02, ph = 5, ionic_strength_molar = 0.171, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.548, basis = "not judged: pycorr is about 30% below the figure; H2CO3 reduction carries about 60% of the cathodic current here, and its line is already 20-33% below the manual's pure-CO2 figures (11-12)" },
+]
+
+[[case]]
+id = "freecorp2-fig33-0p335mbar"
+model = "freecorp"
+kind = "author"
+source = "FREECORP 2.0 manual: predicted corrosion rate with 0.335 mbar H2S in CO2 (Lee's experiments), pH 5, 20 °C, 1 bar total, 1 wt% NaCl, 1000 rpm: 0.593 mm/y"
+locator = "Figure 33, p. 59, model curve read by pixel position (±0.01 mm/y). Inputs: 12 mm cylinder at 1000 rpm = 0.628 m/s, as for Figures 11-12; the rest of the gas is CO2 after water vapour (0.023 bar at 20 °C); 1 wt% NaCl is 0.171 mol/L"
+url = "https://secure.icmt.ohio.edu/web/software/public/release/FREECORPTM.pdf"
+inputs = { temperature_c = 20, pressure_bar = 1, co2_mol_percent = 97.6665, h2s_mol_percent = 0.0335, ph = 5, ionic_strength_molar = 0.171, geometry = "rotating_cylinder", velocity_m_s = 0.6283, diameter_m = 0.012 }
+expect = [
+    { quantity = "rate_mm_per_year", printed = 0.593, basis = "not judged: pycorr is about 30% below the figure; H2CO3 reduction carries about 60% of the cathodic current here, and its line is already 20-33% below the manual's pure-CO2 figures (11-12)" },
+]
+
 # Gaps, printed in the report.
 
 [[gap]]
@@ -565,8 +733,9 @@ calculations are not implemented: both are inputs. No published measured rate ha
 
 [[gap]]
 model = "freecorp"
-text = """Only the steady-state CO2 model is implemented: no H2S, acetic acid, oxygen, or iron carbonate \
-layers (the manual's transient model). It is written from the 2018 manual's equations, not from FREECORP's \
+text = """The steady-state CO2 and H2S model is implemented: no acetic acid, oxygen, or iron carbonate and \
+iron sulfide layers (the manual's transient model), so sour rates are for a clean surface; the manual's \
+Figure 37 shows the model over-predicting long sour exposures 10 to 50 times. It is written from the 2018 manual's equations, not from FREECORP's \
 code. The manual does not give the H2CO3 diffusion coefficient, so 2.00e-9 m2/s from Nesic, Postlethwaite & \
 Olsen (1996) is used, and it does not define the flow factor in Eq 63, so the 2009 paper's Eq 19 is used. \
 The judged cases above check the limiting currents, corrosion potential, H+ reduction and iron \
@@ -578,4 +747,10 @@ fully stated conditions. Against Figure 13 \
 (60 °C, pH 5) pycorr is 10-16% below the manual's model curve at 3-20 bar, more than the unstated flow \
 explains, and about 2.4 times above it at 1 bar, where the curve may be a smoothed line through few points. \
 FREECORP 2.0 itself under-predicts Figure 13's measurements above 3 bar, as does pycorr; FREECORP 1.0 \
-(2009, Figure 3) predicted about twice pycorr's rate at 60 °C and pH 5."""
+(2009, Figure 3) predicted about twice pycorr's rate at 60 °C and pH 5. With H2S, the solubility matches \
+Table 5, and against Figure 15 (H2S in N2, pH 4, 30 °C) pycorr is within 4% of the manual's curve at 0.1 \
+and 1 mbar and also reproduces the figure's measured open-circuit potentials (-0.615 to -0.658 V vs \
+Ag/AgCl, against -0.62 to -0.66 measured), but is 9% above at 10 mbar, 32% above at 100 mbar and 16% \
+above with no H2S. Against Figure 33 (H2S in CO2, pH 5, 20 °C) it is about 30% below throughout, \
+probably the same H2CO3 shortfall as in Figures 11-12. Eq 26 prints Log(Tk), which must be the natural \
+logarithm, and the text gives H2O reduction an H2S reaction order of 0.1 where Eq 77 uses -0.2 (followed)."""
