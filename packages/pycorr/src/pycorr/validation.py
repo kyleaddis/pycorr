@@ -158,13 +158,16 @@ def coverage(checks: Sequence[Check]) -> dict[str, str]:
         if any(c.passed is False for c in checks if c.case.model == model.id):
             status[model.id] = "FAILS a published case"
         elif any(c.case.kind in PRIMARY_KINDS for c in rates):
-            status[model.id] = "reproduces a rate from its authors or from measurements"
+            status[model.id] = "Reproduces published rates from its authors or from experiments"
         elif rates:
-            status[model.id] = "reproduces third-party calculations only"
+            status[model.id] = "Matches other software, but not yet any published rate"
         elif any(c.case.model == model.id and c.case.kind == "measured" for c in checks):
-            status[model.id] = "NOT VALIDATED: compared with measurements, but none can be judged"
+            status[model.id] = (
+                "Not validated, as none of the measured rates it is compared with "
+                "can give a pass or fail"
+            )
         else:
-            status[model.id] = "NOT VALIDATED: no published rate to compare with"
+            status[model.id] = "Not validated, as there is no published rate to compare with"
     return status
 
 

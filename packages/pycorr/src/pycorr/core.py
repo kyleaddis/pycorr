@@ -262,8 +262,11 @@ class CorrosionModel(ABC):
             recommended = f.metadata.get("recommended")
             if recommended and not recommended[0] <= value <= recommended[1]:
                 low, high = recommended
+                name = f.metadata["label"].split(" (")[0]  # without the explanation
+                unit = f" {f.metadata['unit']}" if f.metadata["unit"] else ""
                 warnings.append(
-                    f"{f.name}={value:g} is outside the recommended range {low:g} to {high:g}"
+                    f"{name} of {value:g}{unit} is outside the recommended range of "
+                    f"{low:g} to {high:g}{unit}"
                 )
         if errors:
             raise InputError(errors)

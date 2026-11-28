@@ -47,7 +47,7 @@ def test_1991_ph_above_saturation_uses_eq_10_and_warns():
     result = run91(ph=6.0)
     excess = 6.0 - result.components["saturation_ph"]
     assert result.components["ph_factor"] == pytest.approx(10 ** (-0.13 * excess**1.6))
-    assert any("Eq 10" in w for w in result.warnings)
+    assert any("very low CO2 pressures" in w for w in result.warnings)
 
 
 def test_1991_ph_factor_is_continuous_and_falls_with_ph():

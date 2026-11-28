@@ -37,9 +37,9 @@ def test_cases_have_sources():
 def test_coverage_does_not_overclaim():
     status = coverage(CHECKS)
     assert "from its authors" in status["dewaard-1991"]
-    assert status["dewaard-1995"].startswith("NOT VALIDATED: compared with measurements")
+    assert status["dewaard-1995"].startswith("Not validated, as none of the measured rates")
     without_author = [c for c in CHECKS if c.case.kind != "author"]
-    assert "third-party" in coverage(without_author)["dewaard-1991"]
+    assert "other software" in coverage(without_author)["dewaard-1991"]
     broken = [replace(c, calculated=0.0) for c in CHECKS]
     assert coverage(broken)["dewaard-1991"].startswith("FAILS")
 
@@ -59,7 +59,7 @@ def test_nomogram_detects_wrong_scale_sign(monkeypatch, capsys):
 
 def test_cli_passes(capsys):
     assert main(["validate"]) == 0
-    assert "NOT VALIDATED" in capsys.readouterr().out
+    assert "Not validated" in capsys.readouterr().out
 
 
 def test_report_is_current():

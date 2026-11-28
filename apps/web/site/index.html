@@ -6,7 +6,7 @@
     <title>pycorr: corrosion rates</title>
     <meta
       name="description"
-      content="Predict CO2 corrosion rates of carbon steel with the De Waard, NORSOK M-506 and FREECORP models, in your browser."
+      content="Estimate CO2 and H2S corrosion rates for carbon steel with the De Waard, NORSOK M-506 and FREECORP models, right in your browser."
     />
     <link
       rel="icon"
@@ -24,7 +24,7 @@
   <body>
     <header class="site-header">
       <h1>pycorr</h1>
-      <p class="tagline">CO<sub>2</sub> corrosion rates of carbon steel, calculated in your browser.</p>
+      <p class="tagline">Estimate CO<sub>2</sub> and H<sub>2</sub>S corrosion rates for carbon steel, right in your browser.</p>
     </header>
 
     <main>
@@ -67,7 +67,7 @@
 
         <section class="panel" aria-labelledby="results-heading" aria-live="polite">
           <h2 id="results-heading">Result</h2>
-          <p id="results-empty" class="muted">Enter the conditions and press Calculate.</p>
+          <p id="results-empty" class="muted">Fill in the conditions and press Calculate to see the corrosion rate.</p>
 
           <div id="result" hidden>
             <p class="rate">
@@ -88,7 +88,7 @@
               </thead>
               <tbody id="comparison-rows"></tbody>
             </table>
-            <p class="muted">Each model uses only the inputs it takes, from any model's form.</p>
+            <p class="muted">Each model uses only the inputs it needs, from whatever you've entered for any model.</p>
           </div>
         </section>
       </div>
@@ -97,8 +97,8 @@
         <section class="panel" aria-labelledby="adv-inputs-heading">
           <h2 id="adv-inputs-heading">Polarization curves</h2>
           <p class="muted">
-            The current of each electrode reaction against potential, as in an Evans diagram. Only models built
-            from electrode kinetics have them.
+            See how the current of each electrode reaction changes with potential (an Evans diagram). Only
+            electrochemical models, such as FREECORP, can draw these.
           </p>
 
           <label class="field" for="adv-model">
@@ -127,7 +127,7 @@
 
         <section class="panel" aria-labelledby="adv-results-heading" aria-live="polite">
           <h2 id="adv-results-heading">Curves</h2>
-          <p id="adv-empty" class="muted">Enter the conditions and press Plot curves.</p>
+          <p id="adv-empty" class="muted">Fill in the conditions and press Plot curves to draw the diagram.</p>
 
           <div id="adv-result" hidden>
             <dl class="summary">
@@ -141,8 +141,9 @@
               <div id="adv-tooltip" class="tooltip" hidden></div>
             </div>
             <p class="muted chart-note">
-              Point at the chart, or focus it and use the arrow keys, to read every current at one potential.
-              Dashed lines are single reactions; the net line is anodic minus cathodic, as a potentiostat measures.
+              Hover over the chart (or focus it and use the arrow keys) to read every current at a given
+              potential. Dashed lines are individual reactions. The net current is anodic minus cathodic, which is
+              what a potentiostat measures.
             </p>
             <div class="actions">
               <button type="button" id="adv-download" class="secondary">Download CSV</button>
@@ -164,9 +165,9 @@
 
     <footer class="site-footer">
       <p>
-        <span id="version"></span> · Open source under Apache-2.0 ·
-        Results are estimates; check them against the referenced papers before engineering use.
-        FREECORP is a trademark of Ohio University, which is not affiliated with this app.
+        <span id="version"></span> · Open source (Apache-2.0) ·
+        These are model estimates: check them against the original papers before relying on them for
+        engineering decisions. FREECORP is a trademark of Ohio University, which is not affiliated with this app.
       </p>
     </footer>
   </body>

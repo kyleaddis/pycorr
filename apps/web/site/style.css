@@ -10,11 +10,12 @@
   --warning-bg: #fff4dc;
   --warning-border: #e0b24a;
   --focus: #2b6cb0;
-  /* Chart reaction colours: a validated categorical order (blue, orange, aqua, yellow). */
+  /* Chart reaction colours: a validated categorical order (blue, orange, aqua, yellow, magenta). */
   --series-1: #2a78d6;
   --series-2: #eb6834;
   --series-3: #1baf7a;
   --series-4: #eda100;
+  --series-5: #e87ba4;
   --grid: #e6e9ee;
   color-scheme: light dark;
 }
@@ -36,6 +37,7 @@
     --series-2: #d95926;
     --series-3: #199e70;
     --series-4: #c98500;
+    --series-5: #d55181;
     --grid: #262e38;
   }
 }

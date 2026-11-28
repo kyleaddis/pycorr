@@ -24,7 +24,7 @@ const SWEEP_SPECS = [
     required: false,
     label: "Lowest potential",
     unit: "V vs SHE",
-    hint: "Default: 0.7 V below the corrosion potential.",
+    hint: "Leave blank to start 0.7 V below the corrosion potential.",
   },
   {
     name: "high_v",
@@ -32,7 +32,7 @@ const SWEEP_SPECS = [
     required: false,
     label: "Highest potential",
     unit: "V vs SHE",
-    hint: "Default: 0.3 V above the corrosion potential.",
+    hint: "Leave blank to end 0.3 V above the corrosion potential.",
   },
 ];
 
@@ -40,7 +40,7 @@ const SWEEP_SPECS = [
 
 async function start() {
   try {
-    setStatus("Loading Python… (first visit downloads about 10 MB)");
+    setStatus("Loading Python… (about 10 MB the first time; cached after that)");
     // loadPyodide is defined by the pyodide.js script tag in index.html.
     const pyodide = await loadPyodide({ indexURL: PYODIDE_INDEX });
 
@@ -66,7 +66,7 @@ async function start() {
     setUp(readHash());
   } catch (error) {
     console.error(error);
-    setStatus(`Could not start: ${error.message}. Check your connection and reload the page.`, true);
+    setStatus(`Couldn't start: ${error.message}. Check your internet connection and reload the page.`, true);
   }
 }
 
@@ -99,9 +99,9 @@ function modelForm(prefix, choices, extraSpecs = []) {
     specs: () => [...form.model().inputs, ...extraSpecs],
     show() {
       const model = form.model();
-      ids("model-description").textContent = model.description;
-      ids("model-reference").textContent = model.reference;
-      ids("model-validation").textContent = model.validation;
+      ids("model-description").textContent = chem(model.description);
+      ids("model-reference").textContent = chem(model.reference);
+      ids("model-validation").textContent = `${model.validation}.`;
       form.fields.replaceChildren(...form.specs().map((spec) => renderField(spec, prefix)));
       showFieldErrors(form, {});
     },
@@ -209,7 +209,8 @@ function renderField(spec, prefix) {
   label.htmlFor = id;
   const labelText = document.createElement("span");
   labelText.className = "field-label";
-  labelText.textContent = spec.unit ? `${spec.label} (${spec.unit})` : spec.label;
+  const { name, explanation } = splitLabel(spec.label);
+  labelText.textContent = chem(spec.unit ? `${name} (${spec.unit})` : name);
   label.append(labelText);
   if (!spec.required && spec.type === "number") {
     const optional = document.createElement("span");
@@ -227,7 +228,7 @@ function renderField(spec, prefix) {
     wrapper.classList.add("checkbox");
   } else if (spec.type === "choice") {
     control = document.createElement("select");
-    for (const choice of spec.choices) control.append(new Option(humanize(choice), choice));
+    for (const choice of spec.choices) control.append(new Option(CHOICE_LABELS[choice] ?? humanize(choice), choice));
     control.value = values[spec.name] ?? spec.default ?? spec.choices[0];
     control.addEventListener("change", () => (values[spec.name] = control.value));
   } else {
@@ -245,7 +246,7 @@ function renderField(spec, prefix) {
   const hint = document.createElement("p");
   hint.className = "hint";
   hint.id = `${id}-hint`;
-  hint.textContent = spec.hint ?? describeLimits(spec);
+  hint.textContent = chem(spec.hint ?? [explanation, describeLimits(spec)].filter(Boolean).join(" "));
 
   const error = document.createElement("p");
   error.className = "field-error";
@@ -262,16 +263,23 @@ function renderField(spec, prefix) {
   return wrapper;
 }
 
+// "pH (leave blank to ...)" -> name "pH", explanation "Leave blank to ...."
+function splitLabel(label) {
+  const match = label.match(/^(.*?) \((.*)\)$/);
+  if (!match) return { name: label, explanation: "" };
+  return { name: match[1], explanation: sentence(match[2]) };
+}
+
 function describeLimits(spec) {
   if (spec.type !== "number") return "";
   const parts = [];
-  if (spec.above != null) parts.push(`more than ${spec.above}`);
+  if (spec.above != null) parts.push(`above ${spec.above}`);
   if (spec.minimum != null) parts.push(`at least ${spec.minimum}`);
-  if (spec.maximum != null) parts.push(`at most ${spec.maximum}`);
+  if (spec.maximum != null) parts.push(`no more than ${spec.maximum}`);
   let text = parts.length ? `Must be ${parts.join(" and ")}.` : "";
   if (spec.recommended) {
     const [low, high] = spec.recommended;
-    text += `${text ? " " : ""}Recommended range: ${low} to ${high}.`;
+    text += `${text ? " " : ""}Recommended: ${low} to ${high}.`;
   }
   return text;
 }
@@ -348,7 +356,7 @@ function compareAll() {
   const rows = models.map((model) => {
     const row = document.createElement("tr");
     const result = response.results[model.id];
-    const notes = result ? result.warnings.join(" ") : `Not run: ${response.skipped[model.id]}`;
+    const notes = result ? result.warnings.map(sentence).join(" ") : sentence(response.skipped[model.id]);
     row.append(cell(model.name, "th"), cell(result ? format(result.rate_mm_per_year) : "–"), cell(notes));
     if (!result) row.classList.add("skipped");
     return row;
@@ -379,7 +387,7 @@ function showWarnings(list, warnings) {
   list.replaceChildren(
     ...warnings.map((text) => {
       const item = document.createElement("li");
-      item.textContent = text;
+      item.textContent = sentence(text);
       return item;
     }),
   );
@@ -432,16 +440,36 @@ function clearCurves() {
   $("adv-empty").hidden = false;
 }
 
+// Each reaction keeps its colour whichever others are present (H₂S reduction
+// appears only with H₂S). Unknown reactions take the free slots in order.
+const REACTION_SLOTS = {
+  h_reduction_a_m2: 1,
+  h2co3_reduction_a_m2: 2,
+  h2o_reduction_a_m2: 3,
+  iron_dissolution_a_m2: 4,
+  h2s_reduction_a_m2: 5,
+};
+const SLOT_COUNT = 5;
+const slotColour = (slot) => (slot <= SLOT_COUNT ? `var(--series-${slot})` : "var(--muted)");
+
 // Every plotted line: the reactions, then the totals. Reactions take the
-// categorical colours in a fixed order; the totals are drawn in ink.
+// categorical colours by name; the totals are drawn in ink.
 function seriesOf(result) {
+  const taken = new Set(Object.values(REACTION_SLOTS));
+  let nextFree = 1;
+  const slotOf = (name) => {
+    if (REACTION_SLOTS[name]) return REACTION_SLOTS[name];
+    while (taken.has(nextFree)) nextFree += 1;
+    taken.add(nextFree);
+    return nextFree;
+  };
   const reactions = [
     ...Object.entries(result.cathodic).map(([name, current]) => ({ name, current, kind: "cathodic" })),
     ...Object.entries(result.anodic).map(([name, current]) => ({ name, current, kind: "anodic" })),
-  ].map((s, index) => ({
+  ].map((s) => ({
     ...s,
     label: humanize(s.name.replace(/_a_m2$/, "")),
-    colour: index < 4 ? `var(--series-${index + 1})` : "var(--muted)",
+    colour: slotColour(slotOf(s.name)),
     dashed: true,
   }));
   return [
@@ -454,7 +482,7 @@ function seriesOf(result) {
     },
     {
       name: "net_a_m2",
-      label: "Net (a measured sweep)",
+      label: "Net current",
       current: result.net_a_m2.map(Math.abs),
       colour: "var(--text)",
       wide: true,
@@ -504,7 +532,7 @@ function lineStyle(s, attributes = {}) {
 function renderTable(result, series) {
   const head = document.createElement("tr");
   head.append(colHeader("Potential (V vs SHE)"));
-  for (const s of series) head.append(colHeader(s.name === "net_a_m2" ? "Net, signed (A/m²)" : `${s.label} (A/m²)`));
+  for (const s of series) head.append(colHeader(s.name === "net_a_m2" ? "Net current, signed (A/m²)" : `${s.label} (A/m²)`));
   $("adv-table-head").replaceChildren(head);
   $("adv-table-rows").replaceChildren(
     ...result.potentials_v.map((e, k) => {
@@ -757,7 +785,29 @@ const UNITS = [
   ["_c", "°C"],
   ["_pa", "Pa"],
 ];
-const WORDS = { co2: "CO₂", ph: "pH", st52: "St-52", h: "H⁺", h2co3: "H₂CO₃", h2o: "H₂O" };
+const WORDS = { co2: "CO₂", ph: "pH", st52: "St-52", h: "H⁺", h2co3: "H₂CO₃", h2o: "H₂O", h2s: "H₂S" };
+
+const CHOICE_LABELS = {
+  st52: "St-52",
+  quenched_tempered: "Quenched and tempered",
+  rotating_cylinder: "Rotating cylinder",
+};
+
+const SUBSCRIPTS = "₀₁₂₃₄₅₆₇₈₉";
+
+// Chemical formulas with real subscripts: "H2CO3" -> "H₂CO₃", "H+" -> "H⁺".
+function chem(text) {
+  return text
+    .replace(/H2CO3|FeCO3|Fe3O4|H2S|H2O|CO2/g, (formula) => formula.replace(/\d/g, (d) => SUBSCRIPTS[d]))
+    .replace(/\bH\+/g, "H⁺");
+}
+
+// Capitalized, with a full stop, and formulas subscripted.
+function sentence(text) {
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  return chem(capitalize(trimmed) + (/[.!?]$/.test(trimmed) ? "" : "."));
+}
 
 // "co2_fugacity_bar" -> "CO₂ fugacity (bar)"; "quenched_tempered" -> "Quenched tempered"
 function humanize(name) {
@@ -776,7 +826,8 @@ function humanize(name) {
 }
 
 function capitalize(text) {
-  return text ? text[0].toUpperCase() + text.slice(1) : text;
+  if (!text || text.startsWith("pH")) return text; // pH is never capitalized
+  return text[0].toUpperCase() + text.slice(1);
 }
 
 function format(value) {

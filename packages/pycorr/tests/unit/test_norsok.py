@@ -92,4 +92,4 @@ def test_compare_runs_norsok_only_with_its_inputs():
 
 def test_given_fugacity_warns_that_pressure_inputs_were_not_used():
     result = rate(temperature_c=60, pressure_bar=10, co2_mol_percent=5)
-    assert any("pressure_bar and co2_mol_percent" in w for w in result.warnings)
+    assert any("total pressure and CO2 content were ignored" in w for w in result.warnings)
