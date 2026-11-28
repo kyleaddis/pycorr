@@ -42,6 +42,12 @@ def test_build_writes_a_complete_site(build_script, tmp_path):
     names = {p.name for p in out.iterdir()}
     assert {"index.html", "app.js", "style.css", "bridge.py", "config.json", wheel.name} <= names
     assert ".gitignore" not in names
+    # Every page loads the styles and script by a URL that changes with their content.
+    for page in ("index.html", "sources.html"):
+        html = (out / page).read_text()
+        assert re.search(r'href="style\.css\?v=[0-9a-f]{10}"', html), page
+        assert 'href="style.css"' not in html and 'src="app.js"' not in html
+    assert re.search(r'src="app\.js\?v=[0-9a-f]{10}"', (out / "index.html").read_text())
     assert json.loads((out / "config.json").read_text()) == {"wheel": wheel.name}
     with zipfile.ZipFile(wheel) as archive:
         assert "pycorr/__init__.py" in archive.namelist()

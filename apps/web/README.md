@@ -21,7 +21,7 @@ for GitHub Pages (`.github/workflows/pages.yml`), after the web app's tests pass
 | `site/app.js` | Plain JavaScript. Builds each model's form from `describe()`, so new models appear with no changes here. |
 | `site/style.css` | Responsive, with light and dark themes. |
 | `py/bridge.py` | The only Python the page calls: `catalog()`, `run()`, `compare()` and `polarization()`, JSON text in and out. |
-| `build.py` | Builds the pycorr wheel and copies everything into `dist/`, with a `config.json` naming the wheel. |
+| `build.py` | Builds the pycorr wheel and copies everything into `dist/`, with a `config.json` naming the wheel. It adds a content hash to the pages' links to `style.css` and `app.js` (`style.css?v=...`), so browsers never mix a new page with old cached styles or script; the page itself fetches the wheel, `config.json` and `bridge.py` with `cache: "no-cache"` for the same reason. |
 | `tests/` | Tests for the bridge, the build, and that the page, script and bridge agree. |
 
 At start-up the page loads Pyodide (about 10 MB on the first visit, cached
