@@ -26,4 +26,7 @@ uv run apps/web/build.py --serve         # build the web app and serve it on loc
 
 ## License
 
-Apache-2.0; see [LICENSE](LICENSE).
+Apache-2.0; see [LICENSE](LICENSE). Every model is written from published
+papers and equations; no third-party code is included. FREECORP is a trademark
+of Ohio University, which does not endorse this project. See the library's
+[README](packages/pycorr/README.md#license) for the sources.

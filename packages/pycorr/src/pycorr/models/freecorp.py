@@ -1,6 +1,9 @@
 """FREECORP 2.0 steady-state electrochemical model for aqueous CO2 (Ohio University ICMT).
 
-Written from the published equations, not from FREECORP's code:
+Written from the published equations, not from FREECORP's code (which is
+GPL-licensed; none of it is used here, so this module is Apache-2.0 like the
+rest of pycorr). FREECORP is a trademark of Ohio University; pycorr is not
+affiliated with or endorsed by Ohio University or its ICMT. Sources:
 
 * Nesic, Zheng, Jing, Navabzadeh Esmaeely & Ma, "FREECORP 2.0: Theoretical
   Background and Verification", ICMT, Ohio University, 2018: Eqs 11-16 (water

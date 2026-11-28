@@ -155,7 +155,9 @@ scale models.
 Apache-2.0; see [LICENSE](LICENSE). The NORSOK M-506 coefficients follow
 [NeqSim](https://github.com/equinor/neqsim) (Equinor, Apache-2.0). The FREECORP
 model is written from Ohio University's published equations, not from
-FREECORP's (GPL) source code.
+FREECORP's (GPL) source code, so no GPL code is included. FREECORP is a
+trademark of Ohio University; pycorr is not affiliated with or endorsed by Ohio
+University or its Institute for Corrosion and Multiphase Technology (ICMT).
 
 ## Develop
 
